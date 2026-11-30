@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>จิตอาสา | WK We Care</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root { --g:#06C755; --gd:#059c44; --navy:#0B3D91; --bg:#EEF4FF; --tx:#1A202C; --mut:#64748B; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:"Sarabun","Noto Sans Thai",Tahoma,sans-serif; background:var(--bg); color:var(--tx); font-size:16px; }
+  header { background:var(--navy); color:#fff; padding:14px 16px calc(14px); display:flex; align-items:center; gap:10px; }
+  header .t1 { font-weight:700; font-size:18px; }
+  header .t2 { font-size:12px; opacity:.85; }
+  main { padding:14px; max-width:560px; margin:0 auto; }
+  .card { background:#fff; border-radius:16px; padding:16px; margin-bottom:14px; box-shadow:0 1px 6px rgba(0,0,0,.08); }
+  .who { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .who .n { font-weight:700; font-size:17px; }
+  .who .r { color:var(--mut); font-size:13px; }
+  .chip { background:#E8F9EF; color:var(--gd); border-radius:999px; padding:6px 12px; font-weight:700; font-size:13px; white-space:nowrap; }
+  .chip.full { background:#FEE2E2; color:#B91C1C; }
+  label { display:block; font-weight:700; margin:12px 0 6px; font-size:15px; }
+  label small { font-weight:400; color:var(--mut); }
+  input[type=text], textarea { width:100%; border:1.5px solid #CBD5E1; border-radius:12px; padding:12px; font:inherit; background:#fff; }
+  input:focus, textarea:focus { outline:none; border-color:var(--g); }
+  textarea { min-height:90px; resize:vertical; }
+  .photo { border:2px dashed #94A3B8; border-radius:14px; text-align:center; padding:22px 10px; color:var(--mut); cursor:pointer; background:#F8FAFC; }
+  .photo img { max-width:100%; max-height:260px; border-radius:10px; display:block; margin:0 auto; }
+  .btn { width:100%; border:0; border-radius:14px; padding:15px; font:inherit; font-weight:700; font-size:17px; background:var(--g); color:#fff; margin-top:16px; }
+  .btn:disabled { background:#94A3B8; }
+  .btn.sec { background:#fff; color:var(--navy); border:1.5px solid var(--navy); }
+  .err { background:#FEE2E2; color:#991B1B; border-radius:12px; padding:12px; margin-top:12px; font-size:14px; }
+  .ok { text-align:center; padding:10px 0; }
+  .ok .big { font-size:54px; }
+  .center { text-align:center; padding:50px 16px; color:var(--mut); }
+  .spin { width:34px; height:34px; border:4px solid #CBD5E1; border-top-color:var(--g); border-radius:50%; animation:sp 1s linear infinite; margin:0 auto 12px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  h3 { margin:0 0 10px; font-size:16px; color:var(--navy); }
+  .h { border-top:1px solid #E2E8F0; padding:10px 0; }
+  .h:first-of-type { border-top:0; }
+  .h .a { font-weight:700; }
+  .h .b { font-size:13px; color:var(--mut); }
+  .st { display:inline-block; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; }
+  .st.p { background:#FEF3C7; color:#92400E; } .st.a { background:#DCFCE7; color:#166534; } .st.r { background:#FEE2E2; color:#991B1B; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:26px">🙌</div>
+  <div><div class="t1">จิตอาสา</div><div class="t2">WK We Care · โรงเรียนวังกระแสวิทยาคม</div></div>
+</header>
+<main>
+  <div id="loading" class="center"><div class="spin"></div><div id="loadmsg">กำลังเชื่อมต่อ LINE...</div></div>
+  <div id="fatal" class="hide"></div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <div class="who">
+        <div><div class="n" id="sname"></div><div class="r" id="sroom"></div></div>
+        <div class="chip" id="quota"></div>
+      </div>
+    </div>
+
+    <div class="card" id="formCard">
+      <h3>บันทึกความดีที่ทำ</h3>
+      <label>ทำอะไร <small>(เช่น ช่วยกวาดลานวัด)</small></label>
+      <input type="text" id="title" maxlength="120" placeholder="ฉันได้ทำ...">
+      <label>ที่ไหน</label>
+      <input type="text" id="place" maxlength="120" placeholder="สถานที่ เช่น วัดวังกระแส / บ้าน / โรงเรียน">
+      <label>รายละเอียด <small>(ไม่บังคับ)</small></label>
+      <textarea id="detail" maxlength="600" placeholder="เล่าเพิ่มเติมสั้น ๆ"></textarea>
+      <label>รูปภาพหลักฐาน</label>
+      <div class="photo" id="photoBox" onclick="document.getElementById('file').click()">
+        <div id="photoHint">📷 แตะเพื่อถ่ายรูปหรือเลือกรูป</div>
+        <img id="preview" class="hide" alt="">
+      </div>
+      <input type="file" id="file" accept="image/*" class="hide">
+      <div id="formErr" class="err hide"></div>
+      <button class="btn" id="submitBtn" onclick="submitForm()">ส่งให้ครูตรวจ</button>
+    </div>
+
+    <div class="card hide" id="doneCard">
+      <div class="ok"><div class="big">✅</div>
+        <div style="font-weight:700;font-size:18px">ส่งเรียบร้อยแล้ว</div>
+        <div style="color:#64748B;margin-top:6px">รอครูตรวจสอบ ผลจะแจ้งทาง LINE<br>ถ้าอนุมัติ รับคะแนนพฤติกรรม +1</div>
+      </div>
+      <button class="btn sec" onclick="again()">ส่งรายการอื่นอีก</button>
+      <button class="btn" onclick="closeApp()">ปิดหน้านี้</button>
+    </div>
+
+    <div class="card" id="histCard">
+      <h3>รายการของฉัน <span style="font-weight:400;color:#64748B;font-size:13px" id="appr"></span></h3>
+      <div id="hist"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ═══ ตั้งค่า (แก้ 2 บรรทัดนี้ก่อนนำขึ้น GitHub Pages) ═══
+const LIFF_ID = "2010161101-YmzJeFnu";
+const API_URL = "https://script.google.com/macros/s/AKfycbxun_gg2YmyLrrEmtRdbO2oDkJo5CB9aSn9n1O5seDDweJvmw6lGJYIfWd4JeLrHxcW/exec";
+// ═══════════════════════════════════════════════════════
+
+let ID_TOKEN = "";
+let IMG_B64 = "", IMG_MIME = "image/jpeg";
+let QUOTA_LEFT = 0;
+
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+async function call(action, extra) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" }, // ไม่ทำ preflight (ข้อจำกัดของ Apps Script)
+    body: JSON.stringify(Object.assign({ action, idToken: ID_TOKEN }, extra || {}))
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "เกิดข้อผิดพลาด");
+  return data;
+}
+
+function fatal(msg) {
+  $("loading").classList.add("hide");
+  $("app").classList.add("hide");
+  $("fatal").classList.remove("hide");
+  $("fatal").innerHTML = `<div class="card"><div style="font-size:40px;text-align:center">⚠️</div>
+    <div style="text-align:center;font-weight:700;margin:8px 0">ใช้งานไม่ได้ในขณะนี้</div>
+    <div class="err">${esc(msg)}</div>
+    <button class="btn sec" onclick="location.reload()">ลองใหม่</button></div>`;
+}
+
+async function init() {
+  try {
+    if (/ใส่_/.test(LIFF_ID) || /ใส่_/.test(API_URL)) throw new Error("ยังไม่ได้ตั้งค่า LIFF_ID / API_URL ในไฟล์ volunteer.html");
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    ID_TOKEN = liff.getIDToken();
+    $("loadmsg").textContent = "กำลังโหลดข้อมูล...";
+    await refresh();
+    $("loading").classList.add("hide");
+    $("app").classList.remove("hide");
+  } catch (e) { fatal(e.message || String(e)); }
+}
+
+async function refresh() {
+  const d = await call("vol_me");
+  $("sname").textContent = d.student.name;
+  $("sroom").textContent = `${d.student.roomLabel} · รหัส ${d.student.id}`;
+  QUOTA_LEFT = d.quota.left;
+  const q = $("quota");
+  q.textContent = d.quota.left > 0 ? `เหลือ ${d.quota.left}/${d.quota.max} ครั้งวันนี้` : "ครบโควตาวันนี้";
+  q.classList.toggle("full", d.quota.left <= 0);
+  $("formCard").classList.toggle("hide", d.quota.left <= 0);
+  $("appr").textContent = d.approvedCount ? `(อนุมัติแล้ว ${d.approvedCount} ครั้ง)` : "";
+  const H = $("hist");
+  if (!d.history.length) { H.innerHTML = `<div style="color:#64748B">ยังไม่มีรายการ</div>`; return; }
+  H.innerHTML = d.history.map(h => {
+    const c = h.status === "อนุมัติ" ? "a" : h.status === "ปฏิเสธ" ? "r" : "p";
+    return `<div class="h"><div class="a">${esc(h.title)}</div>
+      <div class="b">${esc(h.place)} · ${esc(h.ts.slice(0, 16))}</div>
+      <div style="margin-top:4px"><span class="st ${c}">${esc(h.status)}</span>${h.note ? ` <span class="b">${esc(h.note)}</span>` : ""}</div></div>`;
+  }).join("");
+}
+
+// ── รูป: ย่อเป็นไม่เกิน 1280px / JPEG ก่อนส่ง ──
+$("file").addEventListener("change", async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  try {
+    const url = URL.createObjectURL(f);
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("เปิดรูปไม่ได้")); i.src = url; });
+    const MAX = 1280, k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const dataUrl = cv.toDataURL("image/jpeg", 0.78);
+    IMG_B64 = dataUrl.split(",")[1]; IMG_MIME = "image/jpeg";
+    $("preview").src = dataUrl; $("preview").classList.remove("hide"); $("photoHint").classList.add("hide");
+    URL.revokeObjectURL(url);
+  } catch (e) { showErr(e.message); }
+});
+
+function showErr(m) { const e = $("formErr"); e.textContent = m; e.classList.toggle("hide", !m); }
+
+async function submitForm() {
+  showErr("");
+  const title = $("title").value.trim(), place = $("place").value.trim(), detail = $("detail").value.trim();
+  if (title.length < 3) return showErr("กรุณาระบุว่าทำอะไร");
+  if (place.length < 2) return showErr("กรุณาระบุสถานที่");
+  if (!IMG_B64) return showErr("กรุณาแนบรูปภาพ");
+  const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "กำลังส่ง...";
+  try {
+    await call("vol_submit", { title, place, detail, image: IMG_B64, mime: IMG_MIME });
+    $("formCard").classList.add("hide"); $("doneCard").classList.remove("hide");
+    await refresh();
+    $("formCard").classList.add("hide"); // ให้คงซ่อนไว้จนกดส่งรายการอื่น
+  } catch (e) { showErr(e.message || String(e)); }
+  btn.disabled = false; btn.textContent = "ส่งให้ครูตรวจ";
+}
+
+function again() {
+  $("title").value = ""; $("place").value = ""; $("detail").value = "";
+  IMG_B64 = ""; $("preview").classList.add("hide"); $("photoHint").classList.remove("hide"); $("file").value = "";
+  $("doneCard").classList.add("hide");
+  $("formCard").classList.toggle("hide", QUOTA_LEFT <= 0);
+  window.scrollTo(0, 0);
+}
+function closeApp() { if (window.liff && liff.isInClient && liff.isInClient()) liff.closeWindow(); else window.close(); }
+
+init();
+</script>
+</body>
+</html>
