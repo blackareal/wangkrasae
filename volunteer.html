@@ -64,12 +64,12 @@
 
     <div class="card" id="formCard">
       <h3>บันทึกความดีที่ทำ</h3>
-      <label>ทำอะไร <small>(เช่น ช่วยกวาดลานวัด)</small></label>
-      <input type="text" id="title" maxlength="120" placeholder="ฉันได้ทำ...">
+      <label>ทำอะไร</label>
+      <input type="text" id="title" maxlength="120">
       <label>ที่ไหน</label>
-      <input type="text" id="place" maxlength="120" placeholder="สถานที่ เช่น วัดวังกระแส / บ้าน / โรงเรียน">
+      <input type="text" id="place" maxlength="120">
       <label>รายละเอียด <small>(ไม่บังคับ)</small></label>
-      <textarea id="detail" maxlength="600" placeholder="เล่าเพิ่มเติมสั้น ๆ"></textarea>
+      <textarea id="detail" maxlength="600"></textarea>
       <label>รูปภาพหลักฐาน</label>
       <div class="photo" id="photoBox" onclick="document.getElementById('file').click()">
         <div id="photoHint">📷 แตะเพื่อถ่ายรูปหรือเลือกรูป</div>
@@ -77,15 +77,15 @@
       </div>
       <input type="file" id="file" accept="image/*" class="hide">
       <div id="formErr" class="err hide"></div>
-      <button class="btn" id="submitBtn" onclick="submitForm()">ส่งให้ครูตรวจ</button>
+      <button class="btn" id="submitBtn" onclick="submitForm()">บันทึกความดี</button>
     </div>
 
     <div class="card hide" id="doneCard">
       <div class="ok"><div class="big">✅</div>
-        <div style="font-weight:700;font-size:18px">ส่งเรียบร้อยแล้ว</div>
-        <div style="color:#64748B;margin-top:6px">รอครูตรวจสอบ ผลจะแจ้งทาง LINE<br>ถ้าอนุมัติ รับคะแนนพฤติกรรม +1</div>
+        <div style="font-weight:700;font-size:18px">บันทึกเรียบร้อยแล้ว</div>
+        <div style="color:#64748B;margin-top:6px">รอครูตรวจสอบ ผลจะแจ้งทาง LINE<br>เมื่ออนุมัติ จะได้รับคะแนนพฤติกรรม</div>
       </div>
-      <button class="btn sec" onclick="again()">ส่งรายการอื่นอีก</button>
+      <button class="btn sec" onclick="again()">บันทึกรายการอื่นอีก</button>
       <button class="btn" onclick="closeApp()">ปิดหน้านี้</button>
     </div>
 
@@ -149,7 +149,7 @@ async function refresh() {
   $("sroom").textContent = `${d.student.roomLabel} · รหัส ${d.student.id}`;
   QUOTA_LEFT = d.quota.left;
   const q = $("quota");
-  q.textContent = d.quota.left > 0 ? `เหลือ ${d.quota.left}/${d.quota.max} ครั้งวันนี้` : "ครบโควตาวันนี้";
+  q.textContent = d.quota.left > 0 ? `เหลือ ${d.quota.left}/${d.quota.max} ครั้งสัปดาห์นี้` : "ครบโควตาสัปดาห์นี้";
   q.classList.toggle("full", d.quota.left <= 0);
   $("formCard").classList.toggle("hide", d.quota.left <= 0);
   $("appr").textContent = d.approvedCount ? `(อนุมัติแล้ว ${d.approvedCount} ครั้ง)` : "";
@@ -196,7 +196,7 @@ async function submitForm() {
     await refresh();
     $("formCard").classList.add("hide"); // ให้คงซ่อนไว้จนกดส่งรายการอื่น
   } catch (e) { showErr(e.message || String(e)); }
-  btn.disabled = false; btn.textContent = "ส่งให้ครูตรวจ";
+  btn.disabled = false; btn.textContent = "บันทึกความดี";
 }
 
 function again() {
