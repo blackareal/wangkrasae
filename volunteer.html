@@ -70,10 +70,10 @@
       <label>ที่ไหน</label>
       <input type="text" id="place" maxlength="120">
       <label>รายละเอียด <small>(ไม่บังคับ)</small></label>
-      <textarea id="detail" maxlength="600"></textarea>
+      <textarea id="detail" maxlength="600" placeholder="เช่น วันที่ เวลา พยาน (ถ้ามี) เพื่อความน่าเชื่อถือ"></textarea>
       <label>รูปภาพหลักฐาน</label>
       <div class="photo" id="photoBox" onclick="document.getElementById('file').click()">
-        <div id="photoHint">📷 แตะเพื่อถ่ายรูปหรือเลือกรูป</div>
+        <div id="photoHint">📷 แตะเพื่อถ่ายรูปหรือเลือกรูป<div style="font-size:13px;margin-top:6px;color:#475569">ถ่ายให้เห็น <b>หน้าตัวเอง</b> และ <b>สิ่งที่กำลังทำ</b></div></div>
         <img id="preview" class="hide" alt="">
       </div>
       <input type="file" id="file" accept="image/*" class="hide">
