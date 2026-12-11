@@ -42,6 +42,11 @@
   .h .b { font-size:13px; color:var(--mut); }
   .st { display:inline-block; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; }
   .st.p { background:#FEF3C7; color:#92400E; } .st.a { background:#DCFCE7; color:#166534; } .st.r { background:#FEE2E2; color:#991B1B; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; }
+  .tab { flex:1; border:1.5px solid var(--navy); background:#fff; color:var(--navy); border-radius:12px; padding:10px 6px; font:inherit; font-weight:700; font-size:15px; }
+  .tab.on { background:var(--navy); color:#fff; }
+  select { width:100%; border:1.5px solid #CBD5E1; border-radius:12px; padding:12px; font:inherit; background:#fff; }
+  .pts { background:#FEF3C7; color:#92400E; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; white-space:nowrap; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -60,6 +65,31 @@
       <div class="who">
         <div class="r" id="sroom"></div>
         <div class="chip" id="quota"></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" id="tabV" onclick="setTab('v')">🙌 จิตอาสา</button>
+      <button class="tab" id="tabA" onclick="setTab('a')">🏅 แจ้งเข้าร่วมกิจกรรม</button>
+    </div>
+
+    <div class="card hide" id="actCard">
+      <h3>แจ้งการเข้าร่วมกิจกรรม</h3>
+      <div id="actNone" class="hide" style="color:#64748B">ตอนนี้ยังไม่มีกิจกรรมที่แจ้งได้ (แจ้งได้เฉพาะกิจกรรมที่มีคะแนน และแจ้งย้อนหลังได้ไม่เกิน 30 วัน)</div>
+      <div id="actForm">
+        <label>เลือกกิจกรรม</label>
+        <select id="actSel" onchange="actChanged()"></select>
+        <div id="actInfo" style="margin-top:8px;font-size:14px;color:#475569"></div>
+        <label>หมายเหตุ <small>(ไม่บังคับ)</small></label>
+        <textarea id="actDetail" maxlength="600" placeholder="เช่น ไปในฐานะนักกีฬา / เจ้าหน้าที่ฝ่ายใด"></textarea>
+        <label>รูปภาพหลักฐาน</label>
+        <div class="photo" onclick="document.getElementById('actFile').click()">
+          <div id="actHint">📷 แตะเพื่อถ่ายรูปหรือเลือกรูป<div style="font-size:13px;margin-top:6px;color:#475569">ถ่ายให้เห็น <b>หน้าตัวเอง</b> และ <b>บรรยากาศกิจกรรม</b></div></div>
+          <img id="actPreview" class="hide" alt="">
+        </div>
+        <input type="file" id="actFile" accept="image/*" class="hide">
+        <div id="actErr" class="err hide"></div>
+        <button class="btn" id="actBtn" onclick="submitAct()">ส่งแจ้งเข้าร่วมกิจกรรม</button>
       </div>
     </div>
 
@@ -83,10 +113,10 @@
 
     <div class="card hide" id="doneCard">
       <div class="ok"><div class="big">✅</div>
-        <div style="font-weight:700;font-size:18px">บันทึกเรียบร้อยแล้ว</div>
+        <div style="font-weight:700;font-size:18px" id="doneTitle">บันทึกเรียบร้อยแล้ว</div>
         <div style="color:#64748B;margin-top:6px">รอครูตรวจสอบ ผลจะแจ้งทาง LINE<br>เมื่ออนุมัติ จะได้รับคะแนนพฤติกรรม</div>
       </div>
-      <button class="btn sec" onclick="again()">บันทึกรายการอื่นอีก</button>
+      <button class="btn sec" onclick="again()" id="againBtn">บันทึกรายการอื่นอีก</button>
       <button class="btn" onclick="closeApp()">ปิดหน้านี้</button>
     </div>
 
@@ -106,6 +136,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxun_gg2YmyLrrEmtRdbO2o
 let ID_TOKEN = "";
 let IMG_B64 = "", IMG_MIME = "image/jpeg";
 let QUOTA_LEFT = 0;
+let TAB = 'v', ACTS = [], ACT_IMG = '';
 
 const $ = id => document.getElementById(id);
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
@@ -152,35 +183,92 @@ async function refresh() {
   const q = $("quota");
   q.textContent = d.quota.left > 0 ? `เหลือ ${d.quota.left}/${d.quota.max} ครั้งสัปดาห์นี้` : "ครบโควตาสัปดาห์นี้";
   q.classList.toggle("full", d.quota.left <= 0);
-  $("formCard").classList.toggle("hide", d.quota.left <= 0);
+  ACTS = d.activities || [];
+  renderActs();
+  applyTab();
   $("appr").textContent = d.approvedCount ? `(อนุมัติแล้ว ${d.approvedCount} ครั้ง)` : "";
   const H = $("hist");
   if (!d.history.length) { H.innerHTML = `<div style="color:#64748B">ยังไม่มีรายการ</div>`; return; }
   H.innerHTML = d.history.map(h => {
     const c = h.status === "อนุมัติ" ? "a" : h.status === "ปฏิเสธ" ? "r" : "p";
     return `<div class="h"><div class="a">${esc(h.title)}</div>
-      <div class="b">${esc(h.place)} · ${esc(h.ts.slice(0, 16))}</div>
-      <div style="margin-top:4px"><span class="st ${c}">${esc(h.status)}</span>${h.note ? ` <span class="b">${esc(h.note)}</span>` : ""}</div></div>`;
+      <div class="b">${h.kind === "กิจกรรม" ? "🏅 กิจกรรม" : esc(h.place)} · ${esc(h.ts.slice(0, 16))}</div>
+      <div style="margin-top:4px"><span class="st ${c}">${esc(h.status)}</span>${h.kind === "กิจกรรม" && h.points ? ` <span class="pts">⭐ +${h.points}</span>` : ""}${h.note ? ` <span class="b">${esc(h.note)}</span>` : ""}</div></div>`;
   }).join("");
 }
 
 // ── รูป: ย่อเป็นไม่เกิน 1280px / JPEG ก่อนส่ง ──
-$("file").addEventListener("change", async ev => {
-  const f = ev.target.files && ev.target.files[0];
-  if (!f) return;
+async function shrinkImage(f) {
+  const url = URL.createObjectURL(f);
   try {
-    const url = URL.createObjectURL(f);
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("เปิดรูปไม่ได้")); i.src = url; });
     const MAX = 1280, k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
     const cv = document.createElement("canvas");
     cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
     cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    const dataUrl = cv.toDataURL("image/jpeg", 0.78);
+    return cv.toDataURL("image/jpeg", 0.78);
+  } finally { URL.revokeObjectURL(url); }
+}
+$("file").addEventListener("change", async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  try {
+    const dataUrl = await shrinkImage(f);
     IMG_B64 = dataUrl.split(",")[1]; IMG_MIME = "image/jpeg";
     $("preview").src = dataUrl; $("preview").classList.remove("hide"); $("photoHint").classList.add("hide");
-    URL.revokeObjectURL(url);
   } catch (e) { showErr(e.message); }
 });
+$("actFile").addEventListener("change", async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  try {
+    const dataUrl = await shrinkImage(f);
+    ACT_IMG = dataUrl.split(",")[1];
+    $("actPreview").src = dataUrl; $("actPreview").classList.remove("hide"); $("actHint").classList.add("hide");
+  } catch (e) { showActErr(e.message); }
+});
+
+// ── แท็บ จิตอาสา / แจ้งกิจกรรม ──
+function setTab(t) { TAB = t; $("doneCard").classList.add("hide"); applyTab(); }
+function applyTab() {
+  const done = !$("doneCard").classList.contains("hide");
+  $("tabV").classList.toggle("on", TAB === "v");
+  $("tabA").classList.toggle("on", TAB === "a");
+  $("formCard").classList.toggle("hide", done || TAB !== "v" || QUOTA_LEFT <= 0);
+  $("actCard").classList.toggle("hide", done || TAB !== "a");
+  $("quota").classList.toggle("hide", TAB !== "v");
+}
+function renderActs() {
+  const sel = $("actSel"), prev = sel.value;
+  const open = ACTS.filter(a => !a.status);
+  sel.innerHTML = `<option value="">— เลือกกิจกรรม —</option>` + ACTS.map((a, i) =>
+    `<option value="${i}" ${a.status ? "disabled" : ""}>${esc(a.name)} (${esc(a.date)}) ⭐+${a.points}${a.status ? " · " + esc(a.status) : ""}</option>`).join("");
+  if (prev && ACTS[prev] && !ACTS[prev].status) sel.value = prev;
+  $("actNone").classList.toggle("hide", open.length > 0 || ACTS.length > 0);
+  $("actForm").classList.toggle("hide", ACTS.length === 0);
+  actChanged();
+}
+function actChanged() {
+  const a = ACTS[$("actSel").value];
+  $("actInfo").innerHTML = a ? `คะแนนที่จะได้รับเมื่อครูอนุมัติ: <span class="pts">⭐ +${a.points}</span>` : "";
+}
+function showActErr(m) { const e = $("actErr"); e.textContent = m; e.classList.toggle("hide", !m); }
+async function submitAct() {
+  showActErr("");
+  const a = ACTS[$("actSel").value];
+  if (!a) return showActErr("กรุณาเลือกกิจกรรม");
+  if (!ACT_IMG) return showActErr("กรุณาแนบรูปภาพ");
+  const btn = $("actBtn"); btn.disabled = true; btn.textContent = "กำลังส่ง...";
+  try {
+    await call("vol_submit", { kind: "กิจกรรม", actName: a.name, actDate: a.date, detail: $("actDetail").value.trim(), image: ACT_IMG, mime: "image/jpeg" });
+    $("doneTitle").textContent = "ส่งแจ้งกิจกรรมเรียบร้อยแล้ว";
+    $("againBtn").textContent = "แจ้งกิจกรรมอื่นอีก";
+    $("doneCard").classList.remove("hide");
+    await refresh();
+    $("actDetail").value = ""; ACT_IMG = ""; $("actPreview").classList.add("hide"); $("actHint").classList.remove("hide"); $("actFile").value = "";
+  } catch (e) { showActErr(e.message || String(e)); }
+  btn.disabled = false; btn.textContent = "ส่งแจ้งเข้าร่วมกิจกรรม";
+}
 
 function showErr(m) { const e = $("formErr"); e.textContent = m; e.classList.toggle("hide", !m); }
 
@@ -193,9 +281,10 @@ async function submitForm() {
   const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "กำลังส่ง...";
   try {
     await call("vol_submit", { title, place, detail, image: IMG_B64, mime: IMG_MIME });
-    $("formCard").classList.add("hide"); $("doneCard").classList.remove("hide");
-    await refresh();
-    $("formCard").classList.add("hide"); // ให้คงซ่อนไว้จนกดส่งรายการอื่น
+    $("doneTitle").textContent = "บันทึกเรียบร้อยแล้ว";
+    $("againBtn").textContent = "บันทึกรายการอื่นอีก";
+    $("doneCard").classList.remove("hide");
+    await refresh(); // applyTab ซ่อนฟอร์มไว้จนกดส่งรายการอื่น
   } catch (e) { showErr(e.message || String(e)); }
   btn.disabled = false; btn.textContent = "บันทึกความดี";
 }
@@ -204,7 +293,7 @@ function again() {
   $("title").value = ""; $("place").value = ""; $("detail").value = "";
   IMG_B64 = ""; $("preview").classList.add("hide"); $("photoHint").classList.remove("hide"); $("file").value = "";
   $("doneCard").classList.add("hide");
-  $("formCard").classList.toggle("hide", QUOTA_LEFT <= 0);
+  applyTab();
   window.scrollTo(0, 0);
 }
 function closeApp() { if (window.liff && liff.isInClient && liff.isInClient()) liff.closeWindow(); else window.close(); }
