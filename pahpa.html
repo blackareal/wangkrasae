@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ชาวดอยคืนวัง ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม 2569</title>
-<meta name="description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน แจ้งยอดบริจาค และสั่งจองเสื้อที่ระลึก งานผ้าป่า 31 ธันวาคม 2569">
+<meta name="description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน แจ้งยอดบริจาค งานผ้าป่า 31 ธันวาคม 2569">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="โรงเรียนวังกระแสวิทยาคม">
 <meta property="og:locale" content="th_TH">
 <meta property="og:title" content="ชาวดอยคืนวัง ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม 2569">
-<meta property="og:description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน · แจ้งยอดบริจาค · สั่งจองเสื้อที่ระลึก · งานผ้าป่า 31 ธันวาคม 2569">
+<meta property="og:description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน · แจ้งยอดบริจาค · งานผ้าป่า 31 ธันวาคม 2569">
 <meta property="og:image" content="https://blackareal.github.io/wangkrasae/pahpa-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -41,6 +41,7 @@ const CONFIG = {
   ORG_NAME: 'ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม',
   PURPOSE: 'เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน',
   EVENT_DATE: '31 ธันวาคม 2569',
+  SHIRT_OPEN: false,     // true = เปิดรับสั่งจองเสื้อ, false = ปิดรับ (ต้องตั้ง SHIRT_OPEN ใน Code.gs ให้ตรงกัน)
   GOAL: 0,              // เป้าหมายยอดทำบุญ (บาท) ใส่ตัวเลขเพื่อแสดงแถบความคืบหน้า ถ้า 0 = ไม่แสดง
   FB_PAGE: 'https://www.facebook.com/wungkrasaewittayakom',
   PRICE: 250,            // ราคาเสื้อตัวละ (บาท)
@@ -94,13 +95,13 @@ CONFIG.SIZES = CONFIG.SIZE_CHART.map(s => s.size);
     </span>
     <span class="text-[#c9a24b] text-2xl">›</span>
   </a>
-  <a href="#shirt" class="menu-card card p-5 flex items-center gap-4 border-2 border-transparent hover:border-[#c9a24b]">
+  <a id="menuShirt" href="#shirt" class="menu-card card p-5 flex items-center gap-4 border-2 border-transparent hover:border-[#c9a24b]">
     <span class="text-4xl">👕</span>
     <span class="flex-1">
-      <span class="block text-lg font-bold text-[#1e3a5f]">สั่งจองเสื้อผ้าป่า</span>
-      <span class="block text-sm text-slate-500">เลือกไซส์ จำนวน และแนบสลิปชำระเงิน</span>
+      <span class="block text-lg font-bold text-[#1e3a5f]">สั่งจองเสื้อผ้าป่า <span id="shirtBadge" class="hidden align-middle ml-1 text-xs font-semibold bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">ปิดรับสั่งจองแล้ว</span></span>
+      <span id="shirtSub" class="block text-sm text-slate-500">เลือกไซส์ จำนวน และแนบสลิปชำระเงิน</span>
     </span>
-    <span class="text-[#c9a24b] text-2xl">›</span>
+    <span id="shirtArrow" class="text-[#c9a24b] text-2xl">›</span>
   </a>
 </section>
 
@@ -362,7 +363,8 @@ const VIEWS = {
 };
 function route() {
   const k = (location.hash || '').replace('#', '');
-  const v = VIEWS[k] ? k : 'home';
+  let v = VIEWS[k] ? k : 'home';
+  if (v === 'shirt' && !CONFIG.SHIRT_OPEN) { v = 'home'; history.replaceState(null, '', location.pathname + location.search); }
   Object.keys(VIEWS).forEach(x => $(VIEWS[x].el).classList.toggle('hidden', x !== v));
   $('receipt').classList.add('hidden');
   $('pageTag').textContent = VIEWS[v].tag;
@@ -375,6 +377,14 @@ $('title').textContent = CONFIG.EVENT_NAME;
 $('org').textContent = CONFIG.ORG_NAME;
 $('purposeTxt').textContent = CONFIG.PURPOSE;
 $('dateTxt').textContent = CONFIG.EVENT_DATE;
+if (!CONFIG.SHIRT_OPEN) {
+  const m = $('menuShirt');
+  m.removeAttribute('href'); m.setAttribute('aria-disabled', 'true');
+  m.className = 'card p-5 flex items-center gap-4 border-2 border-transparent opacity-60 cursor-not-allowed select-none';
+  $('shirtBadge').classList.remove('hidden');
+  $('shirtSub').textContent = 'ขอบคุณทุกท่านที่ร่วมสั่งจอง ขณะนี้ปิดรับสั่งจองเสื้อแล้ว';
+  $('shirtArrow').textContent = '🔒';
+}
 $('purposeTxt2').textContent = CONFIG.PURPOSE;
 
 // ---------- สรุปยอดที่ได้รับแจ้ง (ดึงจาก Apps Script: เฉพาะตัวเลข) ----------
