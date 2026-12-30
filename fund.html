@@ -129,6 +129,35 @@ const CONFIG = {
       </div>
     </section>
 
+    <!-- ---- ขายเสื้อ ---- -->
+    <section id="tab-shirt" class="space-y-4 hidden">
+      <form id="shirtForm" class="card p-4 space-y-3" novalidate>
+        <h2 class="font-bold text-[#1e3a5f] text-lg">บันทึกการขายเสื้อ</h2>
+        <p class="text-xs text-slate-500">ใช้กับเสื้อที่ขายนอกระบบสั่งจองออนไลน์ และราคาทุนของครู/บุคลากร ระบบคำนวณกำไรเข้ายอดผ้าป่าให้เอง (กำไร = ยอดรับ − ต้นทุนต่อตัว × จำนวน)</p>
+        <div id="shirtTypes" class="grid grid-cols-3 gap-2"></div>
+        <div><label class="lbl" for="sBuyer">ชื่อผู้ซื้อ</label><input id="sBuyer" class="inp" autocomplete="off" placeholder="เช่น ครูสมศรี / นายสมชาย"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl" for="sQty">จำนวน (ตัว)</label><input id="sQty" class="inp text-2xl font-bold text-right" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+          <div><label class="lbl" for="sUnit">ราคาขายต่อตัว (บาท)</label><input id="sUnit" class="inp text-2xl font-bold text-right" type="number" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="rounded-xl bg-[#fbf5e4] p-2 text-sm flex justify-between"><span>ยอดรับ</span><b><span id="sTotal">0</span> บาท</b></div>
+        <div class="flex gap-4 text-sm">
+          <label class="flex items-center gap-2"><input type="radio" name="sPay" value="เงินสด" checked> เงินสด</label>
+          <label class="flex items-center gap-2"><input type="radio" name="sPay" value="เงินโอน"> เงินโอน</label>
+        </div>
+        <div><label class="lbl" for="sNote">หมายเหตุ (ไม่บังคับ)</label><input id="sNote" class="inp" autocomplete="off" placeholder="เช่น ไซส์ L 2 ตัว"></div>
+        <p id="shirtErr" class="text-red-600 text-sm hidden"></p>
+        <button id="shirtBtn" type="submit" class="w-full bg-[#c9a24b] text-white text-lg font-bold rounded-xl py-3 shadow">บันทึกการขายเสื้อ</button>
+      </form>
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-[#1e3a5f]">รายการขายเสื้อล่าสุดของฉัน</h3>
+          <button class="text-sm underline text-slate-500" onclick="loadList('shirt')">รีเฟรช</button>
+        </div>
+        <div id="shirtList" class="divide-y text-sm"></div>
+      </div>
+    </section>
+
     <!-- ---- สรุป ---- -->
     <section id="tab-summary" class="space-y-4 hidden">
       <div class="card p-4 space-y-3">
@@ -140,6 +169,15 @@ const CONFIG = {
           <div class="rounded-xl bg-[#eaf6ee] p-2"><p class="text-xs text-green-800">รายรับรวม</p><p class="font-bold text-green-700 text-lg" id="sIncome">-</p></div>
           <div class="rounded-xl bg-[#fdeeee] p-2"><p class="text-xs text-red-800">รายจ่ายรวม</p><p class="font-bold text-red-700 text-lg" id="sExpense">-</p></div>
           <div class="rounded-xl bg-[#fbf5e4] p-2"><p class="text-xs text-[#8a6a1f]">คงเหลือสุทธิ</p><p class="font-bold text-[#8a6a1f] text-lg" id="sNet">-</p></div>
+        </div>
+        <div id="sShirt" class="rounded-xl bg-[#fbf5e4] p-3 text-sm space-y-1 hidden">
+          <p class="font-semibold text-[#1e3a5f]">👕 ค่าเสื้อ</p>
+          <div class="flex justify-between"><span>จำนวนที่ขาย</span><b id="shQty">-</b></div>
+          <div class="flex justify-between"><span>ยอดรับรวม</span><b id="shRecv">-</b></div>
+          <div class="flex justify-between"><span>ต้นทุนต้องจ่ายร้าน (<span id="shUnit">-</span> บาท/ตัว)</span><b id="shCost">-</b></div>
+          <div class="flex justify-between text-green-800"><span>กำไรเข้ากองผ้าป่า</span><b id="shProfit">-</b></div>
+          <div id="shTypes" class="text-xs text-slate-500 pt-1"></div>
+          <p class="text-xs text-slate-500">ตั้งต้นทุนต่อตัวได้ที่แท็บ "ตั้งค่า" (SHIRT_COST) ในชีต ยอดเสื้อที่สั่งออนไลน์ผ่านเว็บไม่รวมอัตโนมัติ ให้บันทึกที่แท็บนี้</p>
         </div>
         <p id="sGoal" class="text-xs text-slate-500 text-center hidden"></p>
         <div>
@@ -153,6 +191,21 @@ const CONFIG = {
         </div>
         <p class="text-xs text-slate-400 text-center">อัปเดตล่าสุด <span id="sTime">-</span></p>
       </div>
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-[#1e3a5f] text-lg">ตรวจทานยอดรายคน</h2>
+          <button class="text-sm underline text-slate-500" onclick="loadRecon()">รีเฟรช</button>
+        </div>
+        <p class="text-xs text-slate-500">เงินสด = ซอง + ต้นผ้าป่า + รำวง ที่แต่ละคนบันทึก (เงินโอนไม่รวมในเงินสด) นับเงินจริงในมือแล้วกรอกด้านล่างเพื่อเทียบกับยอดในระบบ</p>
+        <div id="reconList" class="space-y-2 text-sm"></div>
+        <form id="cntForm" class="rounded-xl bg-[#fbf5e4] p-3 space-y-2" novalidate>
+          <p class="font-semibold text-[#1e3a5f] text-sm">นับเงินสดของฉัน (<span id="myCash">-</span> บาท ตามระบบ)</p>
+          <input id="cCounted" class="inp text-xl font-bold text-right" type="number" inputmode="decimal" min="0" step="any" placeholder="ยอดที่นับได้จริง">
+          <input id="cNote" class="inp" placeholder="หมายเหตุ (ไม่บังคับ)" autocomplete="off">
+          <p id="cntErr" class="text-red-600 text-sm hidden"></p>
+          <button id="cntBtn" type="submit" class="w-full bg-[#1e3a5f] text-white font-bold rounded-xl py-2">บันทึกผลการนับ</button>
+        </form>
+      </div>
     </section>
   </main>
 
@@ -160,6 +213,7 @@ const CONFIG = {
     <div class="max-w-xl mx-auto flex">
       <button class="nav-btn on" data-tab="income">💰 รับบริจาค</button>
       <button class="nav-btn" data-tab="expense">🧾 รายจ่าย</button>
+      <button class="nav-btn" data-tab="shirt">👕 เสื้อ</button>
       <button class="nav-btn" data-tab="summary">📊 สรุป</button>
     </div>
   </nav>
@@ -246,9 +300,9 @@ let curTab = 'income', sumTimer = null;
 document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => {
   curTab = b.dataset.tab;
   document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('on', x === b));
-  ['income', 'expense', 'summary'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== curTab));
+  ['income', 'expense', 'shirt', 'summary'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== curTab));
   clearInterval(sumTimer);
-  if (curTab === 'summary') { loadSummary(); sumTimer = setInterval(loadSummary, 15000); }
+  if (curTab === 'summary') { loadSummary(); loadRecon(); sumTimer = setInterval(() => { loadSummary(); loadRecon(); }, 20000); }
   else loadList(curTab);
   window.scrollTo(0, 0);
 });
@@ -320,15 +374,21 @@ $('expForm').onsubmit = async ev => {
 
 // ---------- รายการล่าสุด + ยกเลิก ----------
 async function loadList(kind) {
-  const box = $(kind === 'income' ? 'incList' : 'expList');
+  const box = $({ income: 'incList', expense: 'expList', shirt: 'shirtList' }[kind]);
   try {
     const r = await api('list', { kind, mine: true, limit: 15 });
+    if (kind === 'shirt' && r.config) { shirtCfg = r.config; setDefaultUnit(); }
     box.innerHTML = r.items.length ? r.items.map(it => rowHtml(kind, it)).join('') : '<p class="text-slate-400 py-3 text-center">ยังไม่มีรายการ</p>';
     box.querySelectorAll('[data-void]').forEach(b => b.onclick = () => openVoid(kind, b.dataset.void, b.dataset.label));
   } catch (e) { box.innerHTML = `<p class="text-red-600 py-3 text-center">${esc(e.message)}</p>`; }
 }
 function rowHtml(kind, it) {
   const dead = it.status !== 'ปกติ';
+  if (kind === 'shirt') return `<div class="py-2 flex items-start gap-2 ${dead ? 'opacity-50' : ''}">
+    <div class="flex-1 min-w-0"><p class="font-semibold ${dead ? 'line-through' : ''}">${esc(it.buyer)} <span class="pill">${esc(it.qty)} ตัว</span></p>
+      <p class="text-xs text-slate-500">${esc(String(it.time).slice(11, 16))} น. · ${it.id} · ${esc(it.type)} · ${esc(it.pay)}${dead ? ' · ยกเลิก: ' + esc(it.voidReason) : ''}</p></div>
+    <div class="text-right"><p class="font-bold ${dead ? 'line-through' : 'text-[#1e3a5f]'}">${fmt(it.amount)}</p>
+      ${dead ? '' : `<button class="text-xs text-red-600 underline" data-void="${it.id}" data-label="${esc(it.buyer + ' ' + fmt(it.amount))}">ยกเลิก</button>`}</div></div>`;
   const title = kind === 'income' ? `${esc(it.name === '-' ? '(ไม่ระบุชื่อ)' : it.name)} <span class="pill">${esc(it.channel)}</span>` : `${esc(it.item)} <span class="pill">${esc(it.category)}</span>`;
   const sub = kind === 'income' ? esc(it.group && it.group !== '-' ? it.group : '') : esc(it.payee && it.payee !== '-' ? it.payee : '');
   const label = kind === 'income' ? `${it.name} ${fmt(it.amount)}` : `${it.item} ${fmt(it.amount)}`;
@@ -361,11 +421,66 @@ async function loadSummary() {
     $('sOnlineNote').innerHTML = !o.configured ? '⚠ ยังไม่ได้เชื่อมชีตแจ้งโอนออนไลน์ (ONLINE_SHEET_ID)'
       : o.error ? '⚠ อ่านชีตแจ้งโอนออนไลน์ไม่ได้ ยอดออนไลน์อาจไม่ครบ'
       : `ออนไลน์: ตรวจสอบแล้ว ${fmt(o.verifiedAmount)} บาท · <b>รอตรวจสอบ ${fmt(o.pendingAmount)} บาท (${o.pendingCount} รายการ)</b> ยังไม่รวมในยอดรวม`;
+    const sh = s.shirt; $('sShirt').classList.toggle('hidden', !sh);
+    if (sh) { $('shQty').textContent = fmt(sh.qty) + ' ตัว'; $('shRecv').textContent = fmt(sh.received); $('shUnit').textContent = fmt(sh.unitCost); $('shCost').textContent = fmt(sh.cost); $('shProfit').textContent = fmt(sh.profit);
+      $('shTypes').innerHTML = Object.keys(sh.byType).map(k => `${esc(k)}: ${fmt(sh.byType[k].qty)} ตัว (${fmt(sh.byType[k].received)} บาท)`).join(' · '); }
     const cats = Object.keys(s.expenseByCategory);
     $('sCats').innerHTML = cats.length ? cats.map(k => `<div class="py-1.5 flex justify-between"><span>${esc(k)}</span><b>${fmt(s.expenseByCategory[k])}</b></div>`).join('') : '<p class="text-slate-400 py-2">ยังไม่มีรายจ่าย</p>';
     $('sTime').textContent = String(s.updatedAt).slice(11, 19);
   } catch (e) { toast(e.message, 3500); }
 }
+
+// ---------- ตรวจทานยอดรายคน ----------
+async function loadRecon() {
+  try {
+    const r = await api('reconcile');
+    $('reconList').innerHTML = r.people.length ? r.people.map(p => {
+      const c = p.count; let cl = '<span class="text-slate-400">ยังไม่ได้นับ</span>';
+      if (c) { const bad = Math.abs(c.diff) > 0.001;
+        cl = `นับได้ <b>${fmt(c.counted)}</b> · ส่วนต่าง <b class="${bad ? 'text-red-600' : 'text-green-700'}">${c.diff > 0 ? '+' : ''}${fmt(c.diff)}</b>${c.stale ? ' <span class="text-xs text-amber-700">(มีรายการเพิ่มหลังนับ)</span>' : ''}<span class="block text-xs text-slate-400">นับเมื่อ ${esc(String(c.time).slice(11, 16))} น.${c.note ? ' · ' + esc(c.note) : ''}</span>`; }
+      return `<div class="rounded-xl border p-2"><div class="flex justify-between"><b>${esc(p.name)}</b><span class="text-xs text-slate-500">${p.items} รายการรับ${p.expenseCount ? ' · จ่าย ' + fmt(p.expenses) : ''}</span></div>
+        <div class="flex justify-between"><span>เงินสดตามระบบ</span><b>${fmt(p.cash)}</b></div>
+        <div class="flex justify-between text-slate-500"><span>เงินโอน</span><span>${fmt(p.transfer)}</span></div>
+        <div class="mt-1">${cl}</div></div>`; }).join('') : '<p class="text-slate-400 text-center py-2">ยังไม่มีรายการ</p>';
+    const me = r.people.find(p => p.name === session.name); $('myCash').textContent = fmt(me ? me.cash : 0);
+  } catch (e) { toast(e.message, 3500); }
+}
+let cntBusy = false;
+$('cntForm').onsubmit = async ev => {
+  ev.preventDefault(); if (cntBusy) return;
+  const v = $('cCounted').value; if (v === '' || !(Number(v) >= 0)) return showErr('cntErr', 'กรุณากรอกยอดที่นับได้');
+  showErr('cntErr', ''); cntBusy = true; $('cntBtn').disabled = true;
+  try { const r = await api('saveCount', { counted: Number(v), note: $('cNote').value.trim() });
+    toast(`บันทึกแล้ว ✓ ส่วนต่าง ${r.diff > 0 ? '+' : ''}${fmt(r.diff)} บาท`, 3500); $('cCounted').value = ''; $('cNote').value = ''; loadRecon(); }
+  catch (e) { showErr('cntErr', e.message); } finally { cntBusy = false; $('cntBtn').disabled = false; }
+};
+
+// ---------- ขายเสื้อ ----------
+const SHIRT_TYPES = ['ทั่วไป', 'ครู/บุคลากร (ราคาทุน)', 'อื่นๆ'];
+let shirtType = 'ทั่วไป', shirtCfg = { price: 250, cost: 0 }, unitTouched = false;
+function applyShirtType() {
+  $('shirtTypes').innerHTML = SHIRT_TYPES.map(t => `<button type="button" class="ch ${t === shirtType ? 'on' : ''}" data-t="${esc(t)}"><span class="text-xs">${esc(t)}</span></button>`).join('');
+  $('shirtTypes').querySelectorAll('.ch').forEach(b => b.onclick = () => { shirtType = b.dataset.t; unitTouched = false; applyShirtType(); setDefaultUnit(); });
+}
+function setDefaultUnit() { if (!unitTouched) $('sUnit').value = shirtType.indexOf('ราคาทุน') >= 0 ? shirtCfg.cost : shirtCfg.price; calcShirt(); }
+function calcShirt() { $('sTotal').textContent = fmt((Number($('sQty').value) || 0) * (Number($('sUnit').value) || 0)); }
+$('sQty').oninput = calcShirt; $('sUnit').oninput = () => { unitTouched = true; calcShirt(); };
+applyShirtType(); setDefaultUnit();
+let shirtBusy = false, shirtCid = uid();
+$('shirtForm').onsubmit = async ev => {
+  ev.preventDefault(); if (shirtBusy) return;
+  const buyer = $('sBuyer').value.trim(), qty = Math.floor(Number($('sQty').value)), unit = Number($('sUnit').value);
+  if (!buyer) return showErr('shirtErr', 'กรุณากรอกชื่อผู้ซื้อ');
+  if (!(qty >= 1)) return showErr('shirtErr', 'กรุณากรอกจำนวนตัว');
+  if (!(unit >= 0) || $('sUnit').value === '') return showErr('shirtErr', 'กรุณากรอกราคาขายต่อตัว');
+  showErr('shirtErr', ''); shirtBusy = true; $('shirtBtn').disabled = true; $('shirtBtn').textContent = 'กำลังบันทึก...';
+  try {
+    const r = await api('addShirt', { clientId: shirtCid, buyer, buyerType: shirtType, qty, unitPrice: unit, pay: document.querySelector('input[name=sPay]:checked').value, note: $('sNote').value.trim() });
+    toast(`บันทึกแล้ว ✓ เสื้อ ${r.qty} ตัว ${fmt(r.amount)} บาท`);
+    $('sBuyer').value = ''; $('sQty').value = 1; $('sNote').value = ''; unitTouched = false; setDefaultUnit(); shirtCid = uid(); loadList('shirt'); $('sBuyer').focus();
+  } catch (e) { showErr('shirtErr', e.message); }
+  finally { shirtBusy = false; $('shirtBtn').disabled = false; $('shirtBtn').textContent = 'บันทึกการขายเสื้อ'; }
+};
 
 if (session) enterApp();
 </script>
