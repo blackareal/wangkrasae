@@ -79,7 +79,7 @@ const CONFIG = {
           <label class="flex items-center gap-2 text-sm mt-2"><input id="iAnon" type="checkbox"> ไม่ประสงค์ออกนาม</label>
         </div>
         <div>
-          <label class="lbl" for="iGroup">รุ่น / กลุ่ม</label>
+          <label class="lbl" for="iGroup">รุ่น / กลุ่ม (ไม่บังคับ)</label>
           <input id="iGroup" class="inp" list="groupList" placeholder="เช่น รุ่น 10 / ครู / บุคคลทั่วไป" autocomplete="off">
           <datalist id="groupList"></datalist>
         </div>
@@ -110,7 +110,7 @@ const CONFIG = {
         <div><label class="lbl" for="eCat">หมวด</label><select id="eCat" class="inp"></select></div>
         <div><label class="lbl" for="eItem">รายการ</label><input id="eItem" class="inp" placeholder="เช่น ค่าน้ำดื่ม" autocomplete="off"></div>
         <div><label class="lbl" for="eAmount">จำนวนเงิน (บาท)</label><input id="eAmount" class="inp text-3xl font-bold text-right" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></div>
-        <div><label class="lbl" for="ePayee">ผู้รับเงิน / ร้านค้า (ไม่บังคับ)</label><input id="ePayee" class="inp" autocomplete="off"></div>
+        <div><label class="lbl" for="ePayee">ผู้รับผิดชอบ (ชื่อครู)</label><input id="ePayee" class="inp" placeholder="เช่น ครูสมศรี" autocomplete="off"></div>
         <div><label class="lbl" for="eNote">หมายเหตุ (ไม่บังคับ)</label><input id="eNote" class="inp" autocomplete="off"></div>
         <div>
           <label class="lbl" for="eReceipt">รูปใบเสร็จ (ไม่บังคับ)</label>

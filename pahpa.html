@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ชาวดอยคืนวัง ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม 2569 · ยอดผ้าป่าล่าสุด</title>
-<meta name="description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน แจ้งยอดบริจาค งานผ้าป่า 31 ธันวาคม 2569">
+<meta name="description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน ติดตามยอดผ้าป่าล่าสุด งานผ้าป่า 31 ธันวาคม 2569">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="โรงเรียนวังกระแสวิทยาคม">
 <meta property="og:locale" content="th_TH">
 <meta property="og:title" content="ชาวดอยคืนวัง ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม 2569">
-<meta property="og:description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน · แจ้งยอดบริจาค · งานผ้าป่า 31 ธันวาคม 2569">
+<meta property="og:description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน · ติดตามยอดผ้าป่าล่าสุด · งานผ้าป่า 31 ธันวาคม 2569">
 <meta property="og:image" content="https://blackareal.github.io/wangkrasae/pahpa-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -42,6 +42,7 @@ const CONFIG = {
   ORG_NAME: 'ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม',
   PURPOSE: 'เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน',
   EVENT_DATE: '31 ธันวาคม 2569',
+  DONATE_ONLINE_OPEN: false,   // true = เปิดฟอร์มแจ้งยอดบริจาคออนไลน์, false = ปิด (แจ้งที่จุดรับบริจาคเท่านั้น)
   SHIRT_OPEN: false,     // true = เปิดรับสั่งจองเสื้อ, false = ปิดรับ (ต้องตั้ง SHIRT_OPEN ใน Code.gs ให้ตรงกัน)
   GOAL: 0,              // เป้าหมายยอดทำบุญ (บาท) ใส่ตัวเลขเพื่อแสดงแถบความคืบหน้า ถ้า 0 = ไม่แสดง
   FB_PAGE: 'https://www.facebook.com/wungkrasaewittayakom',
@@ -88,14 +89,20 @@ CONFIG.SIZES = CONFIG.SIZE_CHART.map(s => s.size);
     <p class="text-sm text-slate-500 mt-1">กำหนดงานผ้าป่า <b id="dateTxt" class="text-[#1e3a5f]"></b></p>
     <p class="text-xs text-slate-500 mt-3">ขอเชิญร่วมเป็นส่วนหนึ่งของบุญใหญ่ในครั้งนี้</p>
   </div>
-  <a href="#donate" class="menu-card card p-5 flex items-center gap-4 border-2 border-transparent hover:border-[#c9a24b]">
+  <div id="donateOnline" class="hidden"><a href="#donate" class="menu-card card p-5 flex items-center gap-4 border-2 border-transparent hover:border-[#c9a24b]">
     <span class="text-4xl">🙏</span>
     <span class="flex-1">
       <span class="block text-lg font-bold text-[#1e3a5f]">แจ้งยอดบริจาค</span>
       <span class="block text-sm text-slate-500">ร่วมทำบุญ โอนแล้วแนบสลิปแจ้งยอด</span>
     </span>
     <span class="text-[#c9a24b] text-2xl">›</span>
-  </a>
+  </a></div>
+  <div class="card p-5 text-center border-2 border-[#c9a24b]">
+    <p class="text-3xl">🙏</p>
+    <p class="font-bold text-[#1e3a5f] mt-1">ร่วมทำบุญและแจ้งยอดบริจาค</p>
+    <p class="text-sm text-slate-700 mt-1">ที่ <b>จุดรับเงินบริจาค</b> ภายในงาน เท่านั้น</p>
+    <p class="text-xs text-slate-500 mt-2">ขณะนี้ปิดการแจ้งยอดบริจาคออนไลน์แล้ว เจ้าหน้าที่จะบันทึกและออกหลักฐานให้ที่จุดรับบริจาค</p>
+  </div>
 </section>
 
 <!-- ============ แจ้งยอดบริจาค ============ -->
@@ -346,6 +353,7 @@ const VIEWS = {
 function route() {
   const k = (location.hash || '').replace('#', '');
   let v = VIEWS[k] ? k : 'home';
+  if (v === 'donate' && !CONFIG.DONATE_ONLINE_OPEN) { v = 'home'; history.replaceState(null, '', location.pathname + location.search); }
   if (v === 'shirt' && !CONFIG.SHIRT_OPEN) { v = 'home'; history.replaceState(null, '', location.pathname + location.search); }
   Object.keys(VIEWS).forEach(x => $(VIEWS[x].el).classList.toggle('hidden', x !== v));
   $('receipt').classList.add('hidden');
@@ -358,6 +366,7 @@ window.addEventListener('hashchange', route);
 $('title').textContent = CONFIG.EVENT_NAME;
 $('org').textContent = CONFIG.ORG_NAME;
 $('purposeTxt').textContent = CONFIG.PURPOSE;
+if (CONFIG.DONATE_ONLINE_OPEN) { $('donateOnline').classList.remove('hidden'); }
 $('dateTxt').textContent = CONFIG.EVENT_DATE;
 $('purposeTxt2').textContent = CONFIG.PURPOSE;
 
