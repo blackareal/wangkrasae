@@ -172,12 +172,15 @@ const CONFIG = {
         </div>
         <div id="sShirt" class="rounded-xl bg-[#fbf5e4] p-3 text-sm space-y-1 hidden">
           <p class="font-semibold text-[#1e3a5f]">👕 ค่าเสื้อ</p>
-          <div class="flex justify-between"><span>จำนวนที่ขาย</span><b id="shQty">-</b></div>
-          <div class="flex justify-between"><span>ยอดรับรวม</span><b id="shRecv">-</b></div>
-          <div class="flex justify-between"><span>ต้นทุนต้องจ่ายร้าน (<span id="shUnit">-</span> บาท/ตัว)</span><b id="shCost">-</b></div>
-          <div class="flex justify-between text-green-800"><span>กำไรเข้ากองผ้าป่า</span><b id="shProfit">-</b></div>
+          <div class="flex justify-between"><span>รับจากรายงานธนาคาร (<span id="shBankN">0</span> รายการ)</span><b id="shBank">-</b></div>
+          <div class="flex justify-between"><span>ขายสดที่จุดขาย (<span id="shQty">-</span>)</span><b id="shCash">-</b></div>
+          <div class="flex justify-between"><span>ยอดรับค่าเสื้อรวม</span><b id="shRecv">-</b></div>
+          <div class="flex justify-between"><span>ต้นทุนคงที่ (<span id="shUnit">-</span>)</span><b id="shCost">-</b></div>
+          <div class="flex justify-between"><span>ค่าจัดส่งที่จ่ายไปแล้ว</span><b id="shShip">-</b></div>
+          <div class="flex justify-between font-semibold" id="shProfitRow"><span>ผลสุทธิค่าเสื้อ</span><b id="shProfit">-</b></div>
+          <p id="shNote" class="text-xs text-slate-600"></p>
           <div id="shTypes" class="text-xs text-slate-500 pt-1"></div>
-          <p class="text-xs text-slate-500">ตั้งต้นทุนต่อตัวได้ที่แท็บ "ตั้งค่า" (SHIRT_COST) ในชีต ยอดเสื้อที่สั่งออนไลน์ผ่านเว็บไม่รวมอัตโนมัติ ให้บันทึกที่แท็บนี้</p>
+          <p class="text-xs text-slate-500">ต้นทุนเป็นค่าคงที่ (จำนวนที่สั่ง x ต้นทุนต่อตัว) แก้ได้ที่แท็บ "ตั้งค่า" ในชีต: SHIRT_TOTAL_QTY, SHIRT_COST, SHIRT_SHIP_SPENT ยอดโอนค่าเสื้อนับจากแท็บ bank_edonation รายการโอนที่คีย์ในหน้านี้ไม่นับซ้ำ</p>
         </div>
         <p id="sGoal" class="text-xs text-slate-500 text-center hidden"></p>
         <div>
@@ -420,9 +423,12 @@ async function loadSummary() {
     const o = s.online;
     $('sOnlineNote').innerHTML = !o.configured ? '⚠ ยังไม่ได้เชื่อมชีตแจ้งโอนออนไลน์ (ONLINE_SHEET_ID)'
       : o.error ? '⚠ อ่านชีตแจ้งโอนออนไลน์ไม่ได้ ยอดออนไลน์อาจไม่ครบ'
-      : `ออนไลน์: ตรวจสอบแล้ว ${fmt(o.verifiedAmount)} บาท · <b>รอตรวจสอบ ${fmt(o.pendingAmount)} บาท (${o.pendingCount} รายการ)</b> ยังไม่รวมในยอดรวม`;
+      : `${s.bank && s.bank.exists ? `ยอดโอนจากรายงานธนาคาร ${fmt(s.bank.donationAmount)} บาท (${fmt(s.bank.donationCount)} รายการ) · รายการโอนที่คีย์หน้างานไม่นับซ้ำ (${fmt((s.notedTransfer||{}).amount||0)} บาท)<br>` : '⚠ ไม่พบแท็บ bank_edonation<br>'}ออนไลน์: ตรวจสอบแล้ว ${fmt(o.verifiedAmount)} บาท · <b>รอตรวจสอบ ${fmt(o.pendingAmount)} บาท (${o.pendingCount} รายการ)</b> ยังไม่รวมในยอดรวม`;
     const sh = s.shirt; $('sShirt').classList.toggle('hidden', !sh);
-    if (sh) { $('shQty').textContent = fmt(sh.qty) + ' ตัว'; $('shRecv').textContent = fmt(sh.received); $('shUnit').textContent = fmt(sh.unitCost); $('shCost').textContent = fmt(sh.cost); $('shProfit').textContent = fmt(sh.profit);
+    if (sh) { $('shQty').textContent = fmt(sh.qty) + ' ตัว'; $('shBank').textContent = fmt(sh.bankReceived); $('shBankN').textContent = fmt(sh.bankCount); $('shCash').textContent = fmt(sh.cashReceived);
+      $('shRecv').textContent = fmt(sh.received); $('shUnit').textContent = fmt(sh.totalQty) + ' ตัว x ' + fmt(sh.unitCost); $('shCost').textContent = fmt(sh.cost); $('shShip').textContent = fmt(sh.shipSpent);
+      $('shProfit').textContent = fmt(sh.profit); $('shProfitRow').className = 'flex justify-between font-semibold ' + (sh.profit < 0 ? 'text-red-700' : 'text-green-800');
+      $('shNote').textContent = sh.profit < 0 ? `ยังไม่คุ้มทุน อีก ${fmt(sh.toBreakEven)} บาท ยอดรวมทีวีนับกำไรเสื้อ 0 ไปก่อน` : `คุ้มทุนแล้ว กำไร ${fmt(sh.profit)} บาท รวมในยอดทีวี`;
       $('shTypes').innerHTML = Object.keys(sh.byType).map(k => `${esc(k)}: ${fmt(sh.byType[k].qty)} ตัว (${fmt(sh.byType[k].received)} บาท)`).join(' · '); }
     const cats = Object.keys(s.expenseByCategory);
     $('sCats').innerHTML = cats.length ? cats.map(k => `<div class="py-1.5 flex justify-between"><span>${esc(k)}</span><b>${fmt(s.expenseByCategory[k])}</b></div>`).join('') : '<p class="text-slate-400 py-2">ยังไม่มีรายจ่าย</p>';
