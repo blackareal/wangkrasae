@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ระบบการเงินผ้าป่า (เจ้าหน้าที่)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Sarabun',sans-serif; background:#f6f1e7; padding-bottom:5.5rem; }
+  .card { background:#fff; border-radius:1rem; box-shadow:0 2px 12px rgba(30,58,95,.08); }
+  .inp { width:100%; max-width:100%; min-width:0; box-sizing:border-box; border:1px solid #d8cfbd; border-radius:.6rem; padding:.7rem .8rem; background:#fffdf8; font-size:1rem; }
+  .inp:focus { outline:2px solid #c9a24b; border-color:#c9a24b; }
+  .inp:disabled { background:#eee; color:#999; }
+  .lbl { display:block; font-weight:600; color:#1e3a5f; margin-bottom:.25rem; }
+  .ch { border:2px solid #d8cfbd; border-radius:.9rem; padding:.7rem .4rem; background:#fffdf8; font-weight:700; color:#1e3a5f; line-height:1.2; }
+  .ch.on { background:#1e3a5f; color:#e8c872; border-color:#1e3a5f; }
+  .nav-btn { flex:1; padding:.6rem 0 .5rem; font-weight:600; color:#64748b; }
+  .nav-btn.on { color:#1e3a5f; border-top:3px solid #c9a24b; background:#fbf5e4; }
+  .nav-btn:not(.on) { border-top:3px solid transparent; }
+  .pill { font-size:.7rem; font-weight:700; padding:.1rem .5rem; border-radius:999px; background:#fbf5e4; color:#8a6a1f; white-space:nowrap; }
+</style>
+</head>
+<body class="text-slate-800">
+
+<script>
+const CONFIG = {
+  FUND_URL: 'https://script.google.com/macros/s/AKfycbzlFfIqOZoX2IML0Ml2Yeg8mZOif6Ur5musoQ7HAQpAPZa4DCt4LfYf4C4MBIzmssMv/exec',
+  EVENT_NAME: 'ชาวดอยคืนวัง',
+  ORG_NAME: 'ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม',
+  GROUPS: ['ศิษย์เก่า', 'ครูและบุคลากร', 'บุคคลทั่วไป'],   // ตัวเลือกรุ่น/กลุ่ม (พิมพ์เองได้ด้วย) เพิ่มรุ่นได้ที่นี่
+  EXPENSE_CATS: ['เครื่องเสียง / แสง / สถานที่', 'อาหาร / เครื่องดื่ม', 'ของที่ระลึก / ของตอบแทน', 'ค่าพิมพ์ / ประชาสัมพันธ์',
+                 'ค่าตอบแทน / บุคลากร', 'ค่าเดินทาง / ขนส่ง', 'อื่นๆ']
+};
+</script>
+
+<!-- ===== หน้าใส่รหัส ===== -->
+<section id="loginView" class="min-h-screen flex items-center justify-center px-4">
+  <div class="card p-6 w-full max-w-sm text-center space-y-4">
+    <div class="text-4xl">🔐</div>
+    <h1 class="text-xl font-bold text-[#1e3a5f]">ระบบการเงินผ้าป่า</h1>
+    <p class="text-sm text-slate-500">สำหรับเจ้าหน้าที่ กรอกรหัส 6 หลัก (รหัสเดียวกับระบบเช็คชื่อ)</p>
+    <input id="pin" class="inp text-center text-3xl tracking-[.5em] font-bold" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
+    <p id="loginErr" class="text-red-600 text-sm hidden"></p>
+    <button id="loginBtn" class="w-full bg-[#c9a24b] text-white font-bold rounded-xl py-3">เข้าสู่ระบบ</button>
+  </div>
+</section>
+
+<!-- ===== แอปหลัก ===== -->
+<div id="appView" class="hidden">
+  <header class="bg-gradient-to-b from-[#1e3a5f] to-[#2b5282] text-white px-4 py-3 sticky top-0 z-20">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <p class="text-xs text-[#e8c872]">ระบบการเงินผ้าป่า · <span id="evName"></span></p>
+        <p class="font-bold">👤 <span id="who"></span></p>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <a href="mc.html" class="underline text-slate-200">พิธีกร</a>
+        <a href="tv.html" class="underline text-slate-200">ทีวี</a>
+        <button id="logoutBtn" class="bg-white/15 rounded-lg px-3 py-1">ออก</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-4 py-4 space-y-4">
+
+    <!-- ---- รับบริจาค ---- -->
+    <section id="tab-income" class="space-y-4">
+      <form id="incForm" class="card p-4 space-y-3" novalidate>
+        <h2 class="font-bold text-[#1e3a5f] text-lg">บันทึกรายรับ</h2>
+        <div id="channels" class="grid grid-cols-4 gap-2"></div>
+        <div id="transferNote" class="hidden text-xs bg-[#fbf5e4] text-[#8a6a1f] rounded-lg p-2">
+          ถ้าผู้บริจาคแจ้งยอดผ่านเว็บไซต์ไว้แล้ว ไม่ต้องบันทึกซ้ำที่นี่ (ยอดนั้นจะรวมเมื่อถูกติ๊ก "ตรวจสอบแล้ว" ในชีต)
+        </div>
+        <div>
+          <label class="lbl" for="iName"><span id="nameLbl">ชื่อผู้บริจาค</span></label>
+          <input id="iName" class="inp" placeholder="เช่น นายสมชาย ใจดี" autocomplete="off">
+          <label class="flex items-center gap-2 text-sm mt-2"><input id="iAnon" type="checkbox"> ไม่ประสงค์ออกนาม</label>
+        </div>
+        <div>
+          <label class="lbl" for="iGroup">รุ่น / กลุ่ม</label>
+          <input id="iGroup" class="inp" list="groupList" placeholder="เช่น รุ่น 10 / ครู / บุคคลทั่วไป" autocomplete="off">
+          <datalist id="groupList"></datalist>
+        </div>
+        <div>
+          <label class="lbl" for="iAmount">จำนวนเงิน (บาท)</label>
+          <input id="iAmount" class="inp text-3xl font-bold text-right" type="number" inputmode="decimal" min="1" step="any" placeholder="0">
+        </div>
+        <div>
+          <label class="lbl" for="iNote">หมายเหตุ (ไม่บังคับ)</label>
+          <input id="iNote" class="inp" autocomplete="off">
+        </div>
+        <p id="incErr" class="text-red-600 text-sm hidden"></p>
+        <button id="incBtn" type="submit" class="w-full bg-[#c9a24b] hover:bg-[#b48c36] text-white text-lg font-bold rounded-xl py-3 shadow">บันทึกรายรับ</button>
+      </form>
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-[#1e3a5f]">รายการล่าสุดของฉัน</h3>
+          <button class="text-sm underline text-slate-500" onclick="loadList('income')">รีเฟรช</button>
+        </div>
+        <div id="incList" class="divide-y text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ---- รายจ่าย ---- -->
+    <section id="tab-expense" class="space-y-4 hidden">
+      <form id="expForm" class="card p-4 space-y-3" novalidate>
+        <h2 class="font-bold text-[#1e3a5f] text-lg">บันทึกรายจ่าย</h2>
+        <div><label class="lbl" for="eCat">หมวด</label><select id="eCat" class="inp"></select></div>
+        <div><label class="lbl" for="eItem">รายการ</label><input id="eItem" class="inp" placeholder="เช่น ค่าน้ำดื่ม" autocomplete="off"></div>
+        <div><label class="lbl" for="eAmount">จำนวนเงิน (บาท)</label><input id="eAmount" class="inp text-3xl font-bold text-right" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></div>
+        <div><label class="lbl" for="ePayee">ผู้รับเงิน / ร้านค้า (ไม่บังคับ)</label><input id="ePayee" class="inp" autocomplete="off"></div>
+        <div><label class="lbl" for="eNote">หมายเหตุ (ไม่บังคับ)</label><input id="eNote" class="inp" autocomplete="off"></div>
+        <div>
+          <label class="lbl" for="eReceipt">รูปใบเสร็จ (ไม่บังคับ)</label>
+          <input id="eReceipt" type="file" accept="image/*" class="inp">
+          <img id="ePrev" class="hidden mt-2 max-h-40 rounded-lg border mx-auto" alt="">
+        </div>
+        <p id="expErr" class="text-red-600 text-sm hidden"></p>
+        <button id="expBtn" type="submit" class="w-full bg-[#1e3a5f] text-white text-lg font-bold rounded-xl py-3 shadow">บันทึกรายจ่าย</button>
+      </form>
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-[#1e3a5f]">รายจ่ายล่าสุดของฉัน</h3>
+          <button class="text-sm underline text-slate-500" onclick="loadList('expense')">รีเฟรช</button>
+        </div>
+        <div id="expList" class="divide-y text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ---- สรุป ---- -->
+    <section id="tab-summary" class="space-y-4 hidden">
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-[#1e3a5f] text-lg">สรุปยอด</h2>
+          <button class="text-sm underline text-slate-500" onclick="loadSummary()">รีเฟรช</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-[#eaf6ee] p-2"><p class="text-xs text-green-800">รายรับรวม</p><p class="font-bold text-green-700 text-lg" id="sIncome">-</p></div>
+          <div class="rounded-xl bg-[#fdeeee] p-2"><p class="text-xs text-red-800">รายจ่ายรวม</p><p class="font-bold text-red-700 text-lg" id="sExpense">-</p></div>
+          <div class="rounded-xl bg-[#fbf5e4] p-2"><p class="text-xs text-[#8a6a1f]">คงเหลือสุทธิ</p><p class="font-bold text-[#8a6a1f] text-lg" id="sNet">-</p></div>
+        </div>
+        <p id="sGoal" class="text-xs text-slate-500 text-center hidden"></p>
+        <div>
+          <p class="font-semibold text-[#1e3a5f] text-sm mb-1">รายรับแยกช่องทาง</p>
+          <div id="sChannels" class="text-sm divide-y"></div>
+        </div>
+        <div id="sOnlineNote" class="text-xs text-slate-500"></div>
+        <div>
+          <p class="font-semibold text-[#1e3a5f] text-sm mb-1">รายจ่ายแยกหมวด</p>
+          <div id="sCats" class="text-sm divide-y"></div>
+        </div>
+        <p class="text-xs text-slate-400 text-center">อัปเดตล่าสุด <span id="sTime">-</span></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t shadow-[0_-2px_10px_rgba(0,0,0,.08)] z-30">
+    <div class="max-w-xl mx-auto flex">
+      <button class="nav-btn on" data-tab="income">💰 รับบริจาค</button>
+      <button class="nav-btn" data-tab="expense">🧾 รายจ่าย</button>
+      <button class="nav-btn" data-tab="summary">📊 สรุป</button>
+    </div>
+  </nav>
+</div>
+
+<!-- โมดัลยกเลิกรายการ -->
+<div id="voidModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3">
+    <h3 class="font-bold text-[#1e3a5f]">ยกเลิกรายการ <span id="voidWhat"></span></h3>
+    <p class="text-sm text-slate-600">รายการจะไม่ถูกลบ แต่ไม่นับเข้ายอด และบันทึกชื่อผู้ยกเลิกไว้</p>
+    <textarea id="voidReason" rows="2" class="inp" placeholder="เหตุผล เช่น กรอกยอดผิด / บันทึกซ้ำ"></textarea>
+    <p id="voidErr" class="text-red-600 text-sm hidden"></p>
+    <div class="flex gap-2">
+      <button id="voidCancel" class="flex-1 border rounded-xl py-2">ปิด</button>
+      <button id="voidOk" class="flex-1 bg-red-600 text-white rounded-xl py-2 font-bold">ยืนยันยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 bg-[#1e3a5f] text-white rounded-xl px-4 py-2 shadow-lg z-50 hidden max-w-[90%] text-center"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+
+// ---------- เซสชัน ----------
+const KEY = 'pahpaFund';
+let session = null;
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.exp > Date.now()) session = s; } catch (e) {}
+function saveSession(token, name) { session = { token, name, exp: Date.now() + 5.5 * 3600 * 1000 }; try { localStorage.setItem(KEY, JSON.stringify(session)); } catch (e) {} }
+function logout(msg) {
+  session = null; try { localStorage.removeItem(KEY); } catch (e) {}
+  $('appView').classList.add('hidden'); $('loginView').classList.remove('hidden');
+  $('pin').value = ''; if (msg) showLoginErr(msg);
+}
+
+// ---------- เรียก API ----------
+async function api(action, data = {}, auth = true) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const res = await fetch(CONFIG.FUND_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
+      body: JSON.stringify(Object.assign({ action, token: auth && session ? session.token : undefined }, data))
+    });
+    const out = await res.json();
+    if (out.status !== 'ok') { const e = new Error(out.message || 'เกิดข้อผิดพลาด'); e.code = out.code; throw e; }
+    return out;
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error('การเชื่อมต่อช้าเกินไป กรุณาลองใหม่');
+    if (err.code === 'AUTH') { logout(err.message); }
+    if (err instanceof TypeError) throw new Error('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+    throw err;
+  } finally { clearTimeout(to); }
+}
+function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), ms); }
+function showErr(id, msg) { const el = $(id); el.textContent = msg || ''; el.classList.toggle('hidden', !msg); }
+
+// ---------- เข้าสู่ระบบ ----------
+function showLoginErr(m) { showErr('loginErr', m); }
+async function doLogin() {
+  const pin = $('pin').value.replace(/\D/g, '');
+  if (pin.length !== 6) { showLoginErr('กรุณากรอกรหัส 6 หลัก'); return; }
+  if (CONFIG.FUND_URL.indexOf('script.google.com') < 0) { showLoginErr('ยังไม่ได้ตั้งค่า FUND_URL ในไฟล์'); return; }
+  $('loginBtn').disabled = true; showLoginErr('');
+  try { const r = await api('login', { pin }, false); saveSession(r.token, r.name); enterApp(); }
+  catch (e) { showLoginErr(e.message); $('pin').value = ''; }
+  finally { $('loginBtn').disabled = false; }
+}
+$('loginBtn').onclick = doLogin;
+$('pin').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.value.length === 6) doLogin(); };
+$('pin').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+$('logoutBtn').onclick = () => logout();
+
+function enterApp() {
+  $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+  $('who').textContent = session.name; $('evName').textContent = CONFIG.EVENT_NAME;
+  loadList('income');
+}
+
+// ---------- แท็บ ----------
+let curTab = 'income', sumTimer = null;
+document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => {
+  curTab = b.dataset.tab;
+  document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('on', x === b));
+  ['income', 'expense', 'summary'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== curTab));
+  clearInterval(sumTimer);
+  if (curTab === 'summary') { loadSummary(); sumTimer = setInterval(loadSummary, 15000); }
+  else loadList(curTab);
+  window.scrollTo(0, 0);
+});
+
+// ---------- รายรับ ----------
+const CHANNELS = [['ซอง', '💌'], ['ต้นผ้าป่า', '🌳'], ['เงินโอน', '🏦'], ['รำวง', '💃']];
+let channel = 'ซอง';
+try { const c = localStorage.getItem('pahpaChannel'); if (c && CHANNELS.some(x => x[0] === c)) channel = c; } catch (e) {}
+function renderChannels() {
+  $('channels').innerHTML = CHANNELS.map(([n, i]) => `<button type="button" class="ch ${n === channel ? 'on' : ''}" data-c="${n}"><span class="block text-2xl">${i}</span><span class="text-sm">${n}</span></button>`).join('');
+  $('channels').querySelectorAll('.ch').forEach(b => b.onclick = () => { channel = b.dataset.c; try { localStorage.setItem('pahpaChannel', channel); } catch (e) {} renderChannels(); applyChannel(); });
+}
+function applyChannel() {
+  $('transferNote').classList.toggle('hidden', channel !== 'เงินโอน');
+  $('nameLbl').textContent = channel === 'ต้นผ้าป่า' ? 'ชื่อต้นผ้าป่า / เจ้าของต้น' : channel === 'รำวง' ? 'ชื่อ (ไม่บังคับสำหรับรำวง)' : 'ชื่อผู้บริจาค';
+}
+$('groupList').innerHTML = CONFIG.GROUPS.map(g => `<option value="${esc(g)}">`).join('');
+$('iAnon').onchange = e => { $('iName').disabled = e.target.checked; if (e.target.checked) $('iName').value = ''; };
+renderChannels(); applyChannel();
+
+let incBusy = false, incCid = uid();
+$('incForm').onsubmit = async ev => {
+  ev.preventDefault(); if (incBusy) return;
+  const amount = Number($('iAmount').value), name = $('iName').value.trim(), anon = $('iAnon').checked;
+  if (!(amount > 0)) return showErr('incErr', 'กรุณากรอกจำนวนเงิน');
+  if (!name && !anon && channel !== 'รำวง') return showErr('incErr', 'กรุณากรอกชื่อ หรือติ๊ก "ไม่ประสงค์ออกนาม"');
+  showErr('incErr', ''); incBusy = true; $('incBtn').disabled = true; $('incBtn').textContent = 'กำลังบันทึก...';
+  try {
+    const r = await api('addIncome', { clientId: incCid, channel, name, anonymous: anon, group: $('iGroup').value.trim(), amount, note: $('iNote').value.trim() });
+    toast(`บันทึกแล้ว ✓ ${channel} ${fmt(r.amount)} บาท${r.name && r.name !== '-' ? ' · ' + r.name : ''}`);
+    $('iName').value = ''; $('iAmount').value = ''; $('iNote').value = ''; $('iAnon').checked = false; $('iName').disabled = false;
+    incCid = uid(); loadList('income'); $('iName').focus();
+  } catch (e) { showErr('incErr', e.message); }
+  finally { incBusy = false; $('incBtn').disabled = false; $('incBtn').textContent = 'บันทึกรายรับ'; }
+};
+
+// ---------- รายจ่าย ----------
+$('eCat').innerHTML = CONFIG.EXPENSE_CATS.map(c => `<option>${esc(c)}</option>`).join('');
+let receipt = null;
+$('eReceipt').onchange = async e => {
+  receipt = null; $('ePrev').classList.add('hidden'); const f = e.target.files[0]; if (!f) return;
+  try { const url = await compress(f, 1280, 0.72); $('ePrev').src = url; $('ePrev').classList.remove('hidden'); receipt = { base64: url.split(',')[1], mimeType: 'image/jpeg' }; }
+  catch (err) { showErr('expErr', 'อ่านรูปไม่สำเร็จ'); e.target.value = ''; }
+};
+function compress(file, maxSide, q) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, maxSide / Math.max(im.width, im.height)); const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', q)); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u;
+  });
+}
+let expBusy = false, expCid = uid();
+$('expForm').onsubmit = async ev => {
+  ev.preventDefault(); if (expBusy) return;
+  const amount = Number($('eAmount').value), item = $('eItem').value.trim();
+  if (!item) return showErr('expErr', 'กรุณากรอกรายการ');
+  if (!(amount > 0)) return showErr('expErr', 'กรุณากรอกจำนวนเงิน');
+  showErr('expErr', ''); expBusy = true; $('expBtn').disabled = true; $('expBtn').textContent = 'กำลังบันทึก...';
+  try {
+    const r = await api('addExpense', { clientId: expCid, category: $('eCat').value, item, amount, payee: $('ePayee').value.trim(), note: $('eNote').value.trim(), receipt });
+    toast(`บันทึกรายจ่ายแล้ว ✓ ${item} ${fmt(r.amount)} บาท` + (r.warning ? ' (' + r.warning + ')' : ''), r.warning ? 4500 : 2200);
+    ['eItem', 'eAmount', 'ePayee', 'eNote'].forEach(i => $(i).value = ''); $('eReceipt').value = ''; receipt = null; $('ePrev').classList.add('hidden');
+    expCid = uid(); loadList('expense');
+  } catch (e) { showErr('expErr', e.message); }
+  finally { expBusy = false; $('expBtn').disabled = false; $('expBtn').textContent = 'บันทึกรายจ่าย'; }
+};
+
+// ---------- รายการล่าสุด + ยกเลิก ----------
+async function loadList(kind) {
+  const box = $(kind === 'income' ? 'incList' : 'expList');
+  try {
+    const r = await api('list', { kind, mine: true, limit: 15 });
+    box.innerHTML = r.items.length ? r.items.map(it => rowHtml(kind, it)).join('') : '<p class="text-slate-400 py-3 text-center">ยังไม่มีรายการ</p>';
+    box.querySelectorAll('[data-void]').forEach(b => b.onclick = () => openVoid(kind, b.dataset.void, b.dataset.label));
+  } catch (e) { box.innerHTML = `<p class="text-red-600 py-3 text-center">${esc(e.message)}</p>`; }
+}
+function rowHtml(kind, it) {
+  const dead = it.status !== 'ปกติ';
+  const title = kind === 'income' ? `${esc(it.name === '-' ? '(ไม่ระบุชื่อ)' : it.name)} <span class="pill">${esc(it.channel)}</span>` : `${esc(it.item)} <span class="pill">${esc(it.category)}</span>`;
+  const sub = kind === 'income' ? esc(it.group && it.group !== '-' ? it.group : '') : esc(it.payee && it.payee !== '-' ? it.payee : '');
+  const label = kind === 'income' ? `${it.name} ${fmt(it.amount)}` : `${it.item} ${fmt(it.amount)}`;
+  return `<div class="py-2 flex items-start gap-2 ${dead ? 'opacity-50' : ''}">
+    <div class="flex-1 min-w-0"><p class="font-semibold ${dead ? 'line-through' : ''}">${title}</p>
+      <p class="text-xs text-slate-500">${esc(String(it.time).slice(11, 16))} น. · ${it.id}${sub ? ' · ' + sub : ''}${dead ? ' · ยกเลิก: ' + esc(it.voidReason) : ''}</p></div>
+    <div class="text-right"><p class="font-bold ${dead ? 'line-through' : 'text-[#1e3a5f]'}">${fmt(it.amount)}</p>
+      ${dead ? '' : `<button class="text-xs text-red-600 underline" data-void="${it.id}" data-label="${esc(label)}">ยกเลิก</button>`}</div></div>`;
+}
+let voidCtx = null;
+function openVoid(kind, id, label) { voidCtx = { kind, id }; $('voidWhat').textContent = `${id} (${label})`; $('voidReason').value = ''; showErr('voidErr', ''); $('voidModal').classList.remove('hidden'); $('voidModal').classList.add('flex'); }
+function closeVoid() { $('voidModal').classList.add('hidden'); $('voidModal').classList.remove('flex'); voidCtx = null; }
+$('voidCancel').onclick = closeVoid;
+$('voidOk').onclick = async () => {
+  if (!voidCtx) return; const reason = $('voidReason').value.trim(); if (!reason) return showErr('voidErr', 'กรุณาระบุเหตุผล');
+  $('voidOk').disabled = true;
+  try { await api('void', { kind: voidCtx.kind, id: voidCtx.id, reason }); const k = voidCtx.kind; closeVoid(); toast('ยกเลิกรายการแล้ว'); loadList(k); }
+  catch (e) { showErr('voidErr', e.message); } finally { $('voidOk').disabled = false; }
+};
+
+// ---------- สรุป ----------
+async function loadSummary() {
+  try {
+    const s = await api('summary');
+    $('sIncome').textContent = fmt(s.income); $('sExpense').textContent = fmt(s.expenses); $('sNet').textContent = fmt(s.net);
+    $('sGoal').classList.toggle('hidden', !(s.goal > 0));
+    if (s.goal > 0) $('sGoal').textContent = `เป้าหมาย ${fmt(s.goal)} บาท · รายรับคิดเป็น ${Math.min(100, Math.round(s.income * 100 / s.goal))}%`;
+    $('sChannels').innerHTML = Object.keys(s.byChannel).map(k => `<div class="py-1.5 flex justify-between"><span>${esc(k)} <span class="text-xs text-slate-400">(${s.byChannel[k].count} รายการ)</span></span><b>${fmt(s.byChannel[k].amount)}</b></div>`).join('');
+    const o = s.online;
+    $('sOnlineNote').innerHTML = !o.configured ? '⚠ ยังไม่ได้เชื่อมชีตแจ้งโอนออนไลน์ (ONLINE_SHEET_ID)'
+      : o.error ? '⚠ อ่านชีตแจ้งโอนออนไลน์ไม่ได้ ยอดออนไลน์อาจไม่ครบ'
+      : `ออนไลน์: ตรวจสอบแล้ว ${fmt(o.verifiedAmount)} บาท · <b>รอตรวจสอบ ${fmt(o.pendingAmount)} บาท (${o.pendingCount} รายการ)</b> ยังไม่รวมในยอดรวม`;
+    const cats = Object.keys(s.expenseByCategory);
+    $('sCats').innerHTML = cats.length ? cats.map(k => `<div class="py-1.5 flex justify-between"><span>${esc(k)}</span><b>${fmt(s.expenseByCategory[k])}</b></div>`).join('') : '<p class="text-slate-400 py-2">ยังไม่มีรายจ่าย</p>';
+    $('sTime').textContent = String(s.updatedAt).slice(11, 19);
+  } catch (e) { toast(e.message, 3500); }
+}
+
+if (session) enterApp();
+</script>
+</body>
+</html>

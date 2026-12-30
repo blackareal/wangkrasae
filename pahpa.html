@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ชาวดอยคืนวัง ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม 2569</title>
+<title>ชาวดอยคืนวัง ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม 2569 · ยอดผ้าป่าล่าสุด</title>
 <meta name="description" content="ขอเชิญร่วมทำบุญ เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน แจ้งยอดบริจาค งานผ้าป่า 31 ธันวาคม 2569">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="โรงเรียนวังกระแสวิทยาคม">
@@ -37,6 +37,7 @@
 <script>
 const CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbyizVlyF_EN9zKd-B2Zftj7qTgqAfgJiW9eey8X2cgiooBvMANWxayS6DP4u2ISKU93dw/exec',
+  FUND_URL: 'https://script.google.com/macros/s/AKfycbzlFfIqOZoX2IML0Ml2Yeg8mZOif6Ur5musoQ7HAQpAPZa4DCt4LfYf4C4MBIzmssMv/exec',   // ระบบการเงินผ้าป่า (FundCode.gs) ใช้แสดงยอดรวมสด
   EVENT_NAME: 'ชาวดอยคืนวัง',
   ORG_NAME: 'ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม',
   PURPOSE: 'เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน',
@@ -85,7 +86,7 @@ CONFIG.SIZES = CONFIG.SIZE_CHART.map(s => s.size);
     <p class="font-bold text-[#8a6a1f]">ขอเชิญร่วมทำบุญ</p>
     <p class="text-sm text-slate-700 mt-1" id="purposeTxt"></p>
     <p class="text-sm text-slate-500 mt-1">กำหนดงานผ้าป่า <b id="dateTxt" class="text-[#1e3a5f]"></b></p>
-    <p class="font-semibold text-[#1e3a5f] mt-3">กรุณาเลือกรายการที่ต้องการ</p>
+    <p class="text-xs text-slate-500 mt-3">ขอเชิญร่วมเป็นส่วนหนึ่งของบุญใหญ่ในครั้งนี้</p>
   </div>
   <a href="#donate" class="menu-card card p-5 flex items-center gap-4 border-2 border-transparent hover:border-[#c9a24b]">
     <span class="text-4xl">🙏</span>
@@ -95,20 +96,11 @@ CONFIG.SIZES = CONFIG.SIZE_CHART.map(s => s.size);
     </span>
     <span class="text-[#c9a24b] text-2xl">›</span>
   </a>
-  <a id="menuShirt" href="#shirt" class="menu-card card p-5 flex items-center gap-4 border-2 border-transparent hover:border-[#c9a24b]">
-    <span class="text-4xl">👕</span>
-    <span class="flex-1">
-      <span class="block text-lg font-bold text-[#1e3a5f]">สั่งจองเสื้อผ้าป่า <span id="shirtBadge" class="hidden align-middle ml-1 text-xs font-semibold bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">ปิดรับสั่งจองแล้ว</span></span>
-      <span id="shirtSub" class="block text-sm text-slate-500">เลือกไซส์ จำนวน และแนบสลิปชำระเงิน</span>
-    </span>
-    <span id="shirtArrow" class="text-[#c9a24b] text-2xl">›</span>
-  </a>
 </section>
 
 <!-- ============ แจ้งยอดบริจาค ============ -->
 <div id="view-donate" class="hidden space-y-4">
   <a href="#" class="inline-block text-sm text-[#1e3a5f] underline">‹ กลับไปเลือกรายการ</a>
-  <div id="sumSlotDonate"></div>
   <form id="formDonate" novalidate class="space-y-4">
     <section class="card p-5 space-y-4">
       <h2 class="text-lg font-bold text-[#1e3a5f]"><span class="text-[#c9a24b]">1.</span> จำนวนเงินที่ร่วมทำบุญ</h2>
@@ -284,28 +276,18 @@ CONFIG.SIZES = CONFIG.SIZE_CHART.map(s => s.size);
 </section>
 </main>
 
-<!-- แม่แบบการ์ดสรุปยอดที่ได้รับแจ้ง -->
+<!-- แม่แบบการ์ดยอดรวมสด (จากระบบการเงินผ้าป่า) -->
 <template id="tplSummary">
   <div class="card overflow-hidden hidden sum-card">
-    <div class="bg-[#1e3a5f] text-[#e8c872] text-center text-sm font-semibold py-2">ยอดทำบุญที่ได้รับแจ้งผ่านเว็บไซต์</div>
-    <div class="p-4">
-      <div class="grid grid-cols-2 gap-3 text-center">
-        <div class="rounded-xl bg-[#eaf6ee] p-3">
-          <p class="text-xs text-green-800">ตรวจสอบแล้ว</p>
-          <p class="text-xl font-bold text-green-700"><span class="s-ver">0</span> <span class="text-sm font-semibold">บาท</span></p>
-          <p class="text-xs text-slate-500"><span class="s-ver-n">0</span> ท่าน</p>
-        </div>
-        <div class="rounded-xl bg-[#fbf5e4] p-3">
-          <p class="text-xs text-[#8a6a1f]">รอตรวจสอบ</p>
-          <p class="text-xl font-bold text-[#8a6a1f]"><span class="s-pen">0</span> <span class="text-sm font-semibold">บาท</span></p>
-          <p class="text-xs text-slate-500"><span class="s-pen-n">0</span> ท่าน</p>
-        </div>
-      </div>
+    <div class="bg-[#1e3a5f] text-[#e8c872] text-center text-sm font-semibold py-2">ยอดผ้าป่ารวมปัจจุบัน</div>
+    <div class="p-5 text-center">
+      <p class="text-4xl font-extrabold text-[#8a6a1f]"><span class="s-total">-</span> <span class="text-lg font-bold">บาท</span></p>
       <div class="s-goal hidden mt-3">
         <div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="s-bar h-full bg-[#c9a24b]" style="width:0%"></div></div>
-        <p class="text-xs text-slate-500 mt-1 text-center">ตรวจสอบแล้วคิดเป็น <b class="s-pct">0</b>% ของเป้าหมาย <span class="s-goal-amt"></span> บาท</p>
+        <p class="text-xs text-slate-500 mt-1">คิดเป็น <b class="s-pct">0</b>% ของเป้าหมาย <span class="s-goal-amt"></span> บาท</p>
       </div>
-      <p class="text-xs text-slate-500 mt-3 leading-relaxed">* เป็นยอดที่แจ้งผ่านเว็บไซต์นี้เท่านั้น ผู้ที่บริจาคแล้วแต่ไม่ได้แจ้งผ่านเว็บไซต์จะไม่รวมอยู่ในยอดนี้ ยอดสรุปที่แท้จริงจะประกาศในวันงานผ้าป่า</p>
+      <div class="s-chs grid grid-cols-2 gap-2 mt-4 text-sm"></div>
+      <p class="text-xs text-slate-500 mt-3 leading-relaxed">ยอดอัปเดตตามที่เจ้าหน้าที่บันทึกในวันงาน และยอดที่แจ้งโอนผ่านเว็บไซต์ซึ่งตรวจสอบแล้ว · อัปเดตล่าสุด <span class="s-time">-</span> น.</p>
     </div>
   </div>
 </template>
@@ -377,48 +359,43 @@ $('title').textContent = CONFIG.EVENT_NAME;
 $('org').textContent = CONFIG.ORG_NAME;
 $('purposeTxt').textContent = CONFIG.PURPOSE;
 $('dateTxt').textContent = CONFIG.EVENT_DATE;
-if (!CONFIG.SHIRT_OPEN) {
-  const m = $('menuShirt');
-  m.removeAttribute('href'); m.setAttribute('aria-disabled', 'true');
-  m.className = 'card p-5 flex items-center gap-4 border-2 border-transparent opacity-60 cursor-not-allowed select-none';
-  $('shirtBadge').classList.remove('hidden');
-  $('shirtSub').textContent = 'ขอบคุณทุกท่านที่ร่วมสั่งจอง ขณะนี้ปิดรับสั่งจองเสื้อแล้ว';
-  $('shirtArrow').textContent = '🔒';
-}
 $('purposeTxt2').textContent = CONFIG.PURPOSE;
 
-// ---------- สรุปยอดที่ได้รับแจ้ง (ดึงจาก Apps Script: เฉพาะตัวเลข) ----------
-const sumCards = ['sumSlotHome', 'sumSlotDonate'].map(id => {
+// ---------- ยอดรวมสด (ดึงจากระบบการเงินผ้าป่า: เฉพาะตัวเลขรวม) ----------
+const sumCards = ['sumSlotHome'].map(id => {
   const node = $('tplSummary').content.cloneNode(true);
   const card = node.querySelector('.sum-card');
   $(id).appendChild(node);
   return card;
 });
+const escH = x => String(x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 async function loadSummary() {
-  if (CONFIG.GAS_URL.indexOf('script.google.com') < 0) return;
+  if (CONFIG.FUND_URL.indexOf('script.google.com') < 0) return;
   try {
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 15000);
-    const res = await fetch(CONFIG.GAS_URL + '?action=summary', { cache: 'no-store', signal: ctl.signal });
+    const res = await fetch(CONFIG.FUND_URL + '?action=public&_=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
     clearTimeout(to);
     const s = await res.json();
     if (s.status !== 'ok') return;
+    const goal = Number(s.goal) > 0 ? Number(s.goal) : CONFIG.GOAL;
     sumCards.forEach(c => {
-      c.querySelector('.s-ver').textContent = fmt(s.verifiedAmount);
-      c.querySelector('.s-ver-n').textContent = fmt(s.verifiedCount);
-      c.querySelector('.s-pen').textContent = fmt(s.pendingAmount);
-      c.querySelector('.s-pen-n').textContent = fmt(s.pendingCount);
-      if (CONFIG.GOAL > 0) {
-        const pct = Math.min(100, Math.round(s.verifiedAmount * 100 / CONFIG.GOAL));
+      c.querySelector('.s-total').textContent = fmt(s.total);
+      if (goal > 0) {
+        const pct = Math.min(100, Math.round(s.total * 100 / goal));
         c.querySelector('.s-bar').style.width = pct + '%';
         c.querySelector('.s-pct').textContent = pct;
-        c.querySelector('.s-goal-amt').textContent = fmt(CONFIG.GOAL);
+        c.querySelector('.s-goal-amt').textContent = fmt(goal);
         c.querySelector('.s-goal').classList.remove('hidden');
       }
+      c.querySelector('.s-chs').innerHTML = Object.keys(s.byChannel).filter(k => s.byChannel[k].amount > 0)
+        .map(k => '<div class="rounded-xl bg-[#fbf5e4] p-2"><p class="text-xs text-[#8a6a1f]">' + escH(k) + '</p><p class="font-bold text-[#1e3a5f]">' + fmt(s.byChannel[k].amount) + '</p></div>').join('');
+      c.querySelector('.s-time').textContent = String(s.updatedAt).slice(11, 16);
       c.classList.remove('hidden');
     });
-  } catch (e) { /* โหลดยอดไม่ได้ ก็ซ่อนการ์ดไว้ ไม่กระทบการส่งฟอร์ม */ }
+  } catch (e) { /* โหลดยอดไม่ได้ ก็คงค่าเดิมไว้ ไม่กระทบการส่งฟอร์ม */ }
 }
 loadSummary();
+setInterval(() => { if (!document.hidden) loadSummary(); }, 20000);
 
 // ---------- การ์ดบัญชี/QR (ใช้ซ้ำ) ----------
 function mountBank(slotId, label) {

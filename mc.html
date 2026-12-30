@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>หน้าพิธีกร · ผ้าป่า</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Sarabun',sans-serif; background:#f6f1e7; }
+  .card { background:#fff; border-radius:1rem; box-shadow:0 2px 12px rgba(30,58,95,.08); }
+  .inp { width:100%; max-width:100%; min-width:0; box-sizing:border-box; border:1px solid #d8cfbd; border-radius:.6rem; padding:.6rem .8rem; background:#fffdf8; font-size:1rem; }
+  .row-new { animation: flash 2.5s ease-out; }
+  @keyframes flash { from { background:#fff3c4; } to { background:transparent; } }
+</style>
+</head>
+<body class="text-slate-800">
+<script>
+const CONFIG = {
+  FUND_URL: 'https://script.google.com/macros/s/AKfycbzlFfIqOZoX2IML0Ml2Yeg8mZOif6Ur5musoQ7HAQpAPZa4DCt4LfYf4C4MBIzmssMv/exec',
+  EVENT_NAME: 'ชาวดอยคืนวัง',
+  REFRESH_MS: 6000
+};
+</script>
+
+<section id="loginView" class="min-h-screen flex items-center justify-center px-4">
+  <div class="card p-6 w-full max-w-sm text-center space-y-4">
+    <div class="text-4xl">🎤</div>
+    <h1 class="text-xl font-bold text-[#1e3a5f]">หน้าพิธีกร</h1>
+    <p class="text-sm text-slate-500">กรอกรหัส 6 หลัก</p>
+    <input id="pin" class="inp text-center text-3xl tracking-[.5em] font-bold" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
+    <p id="loginErr" class="text-red-600 text-sm hidden"></p>
+    <button id="loginBtn" class="w-full bg-[#c9a24b] text-white font-bold rounded-xl py-3">เข้าสู่ระบบ</button>
+  </div>
+</section>
+
+<div id="appView" class="hidden max-w-2xl mx-auto px-3 py-3 space-y-3">
+  <div class="card p-3 sticky top-0 z-10 space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <p class="text-xs text-slate-500">ยอดรวมปัจจุบัน</p>
+        <p class="text-3xl font-extrabold text-[#1e3a5f]"><span id="total">-</span> <span class="text-base">บาท</span></p>
+      </div>
+      <div class="text-right text-sm space-y-1">
+        <label class="flex items-center gap-2 justify-end"><input id="showAmt" type="checkbox" checked> แสดงยอดเงิน</label>
+        <label class="flex items-center gap-2 justify-end"><input id="hideDone" type="checkbox"> ซ่อนที่ประกาศแล้ว</label>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <input id="fGroup" class="inp" placeholder="กรองตามรุ่น/กลุ่ม" list="gl" autocomplete="off">
+      <datalist id="gl"></datalist>
+      <select id="fChannel" class="inp" style="max-width:9rem"><option value="">ทุกช่องทาง</option><option>ซอง</option><option>ต้นผ้าป่า</option><option>เงินโอน</option><option>รำวง</option></select>
+    </div>
+    <p id="status" class="text-xs text-slate-400"></p>
+  </div>
+  <div id="list" class="space-y-2"></div>
+  <p class="text-center text-xs text-slate-400 pb-6"><a href="fund.html" class="underline">กลับหน้าบันทึกข้อมูล</a></p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KEY = 'pahpaFund';
+let session = null;
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.exp > Date.now()) session = s; } catch (e) {}
+
+async function api(action, data = {}, auth = true) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const res = await fetch(CONFIG.FUND_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl.signal,
+      body: JSON.stringify(Object.assign({ action, token: auth && session ? session.token : undefined }, data)) });
+    const out = await res.json();
+    if (out.status !== 'ok') { const e = new Error(out.message || 'เกิดข้อผิดพลาด'); e.code = out.code; throw e; }
+    return out;
+  } catch (err) {
+    if (err.code === 'AUTH') logout(err.message);
+    if (err.name === 'AbortError' || err instanceof TypeError) throw new Error('เชื่อมต่อไม่ได้');
+    throw err;
+  } finally { clearTimeout(to); }
+}
+function logout(msg) {
+  session = null; try { localStorage.removeItem(KEY); } catch (e) {}
+  clearInterval(timer); $('appView').classList.add('hidden'); $('loginView').classList.remove('hidden');
+  $('pin').value = ''; if (msg) { $('loginErr').textContent = msg; $('loginErr').classList.remove('hidden'); }
+}
+async function doLogin() {
+  const pin = $('pin').value.replace(/\D/g, ''); if (pin.length !== 6) return;
+  $('loginBtn').disabled = true; $('loginErr').classList.add('hidden');
+  try { const r = await api('login', { pin }, false); session = { token: r.token, name: r.name, exp: Date.now() + 5.5 * 3600 * 1000 };
+    try { localStorage.setItem(KEY, JSON.stringify(session)); } catch (e) {} start(); }
+  catch (e) { $('loginErr').textContent = e.message; $('loginErr').classList.remove('hidden'); $('pin').value = ''; }
+  finally { $('loginBtn').disabled = false; }
+}
+$('loginBtn').onclick = doLogin;
+$('pin').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.value.length === 6) doLogin(); };
+$('pin').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+
+let items = [], seen = new Set(), first = true, timer = null, busy = false;
+async function refresh() {
+  if (busy) return; busy = true;
+  try {
+    const r = await api('mcFeed');
+    $('total').textContent = fmt(r.total);
+    const newIds = new Set();
+    r.items.forEach(i => { if (!seen.has(i.id)) { if (!first) newIds.add(i.id); seen.add(i.id); } });
+    first = false; items = r.items; render(newIds);
+    $('status').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH');
+  } catch (e) { $('status').textContent = '⚠ ' + e.message + ' (จะลองใหม่อัตโนมัติ)'; }
+  finally { busy = false; }
+}
+function render(newIds = new Set()) {
+  const g = $('fGroup').value.trim().toLowerCase(), ch = $('fChannel').value, hide = $('hideDone').checked, amt = $('showAmt').checked;
+  const groups = [...new Set(items.map(i => i.group).filter(x => x && x !== '-'))];
+  const cur = $('gl').dataset.k, k = groups.join('|');
+  if (cur !== k) { $('gl').innerHTML = groups.map(x => `<option value="${esc(x)}">`).join(''); $('gl').dataset.k = k; }
+  const rows = items.filter(i => (!g || String(i.group).toLowerCase().includes(g)) && (!ch || i.channel === ch) && !(hide && i.announced));
+  $('list').innerHTML = rows.length ? rows.map(i => `
+    <div class="card p-3 flex items-center gap-3 ${newIds.has(i.id) ? 'row-new' : ''} ${i.announced ? 'opacity-50' : ''}">
+      <div class="flex-1 min-w-0">
+        <p class="text-xl font-bold text-[#1e3a5f] leading-snug break-words">${esc(i.name)}</p>
+        <p class="text-sm text-slate-600">${i.group && i.group !== '-' ? esc(i.group) + ' · ' : ''}${esc(i.channel)} · ${esc(String(i.time).slice(11, 16))} น.</p>
+      </div>
+      ${amt ? `<p class="text-xl font-extrabold text-[#8a6a1f] whitespace-nowrap">${fmt(i.amount)}</p>` : ''}
+      <button data-id="${i.id}" data-v="${i.announced ? 0 : 1}" class="ann rounded-xl px-3 py-3 text-sm font-bold ${i.announced ? 'bg-slate-200 text-slate-600' : 'bg-[#c9a24b] text-white'}">${i.announced ? '✓ ประกาศแล้ว' : 'ประกาศแล้ว'}</button>
+    </div>`).join('') : '<p class="text-center text-slate-400 py-10">ยังไม่มีรายการ</p>';
+  $('list').querySelectorAll('.ann').forEach(b => b.onclick = async () => {
+    const it = items.find(x => x.id === b.dataset.id); if (!it) return; const v = b.dataset.v === '1';
+    it.announced = v; render();   // อัปเดตทันที
+    try { await api('markAnnounced', { id: it.id, value: v }); } catch (e) { it.announced = !v; render(); $('status').textContent = '⚠ ' + e.message; }
+  });
+}
+['fGroup', 'fChannel', 'hideDone', 'showAmt'].forEach(i => $(i).oninput = $(i).onchange = () => render());
+function start() { $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); seen = new Set(); first = true; refresh(); clearInterval(timer); timer = setInterval(refresh, CONFIG.REFRESH_MS); }
+if (session) start();
+</script>
+</body>
+</html>

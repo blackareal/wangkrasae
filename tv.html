@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ยอดผ้าป่า · ชาวดอยคืนวัง</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:'Sarabun',sans-serif;background:radial-gradient(ellipse at top,#2b5282,#12263f 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2vh 3vw;overflow:hidden}
+  .gold{color:#e8c872}
+  h1{margin:0;font-size:clamp(1.6rem,4.2vw,4rem);font-weight:800}
+  .sub{font-size:clamp(1rem,2.2vw,2rem);color:#cfd9e8;margin-top:.4vh}
+  .lbl{font-size:clamp(1.2rem,2.6vw,2.4rem);margin-top:4vh;color:#cfd9e8}
+  .total{font-size:clamp(4rem,17vw,19rem);font-weight:800;line-height:1.05;color:#e8c872;text-shadow:0 .03em .15em rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
+  .unit{font-size:clamp(1.5rem,4vw,4rem);font-weight:700}
+  .bar{width:min(80vw,1200px);height:clamp(18px,3vh,36px);background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin:3vh auto 0}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#c9a24b,#f1d98a);width:0;transition:width 1s}
+  .goal{font-size:clamp(1rem,2vw,1.8rem);margin-top:1vh;color:#cfd9e8}
+  .chs{display:flex;flex-wrap:wrap;gap:1.2vw;justify-content:center;margin-top:4vh;width:100%}
+  .ch{background:rgba(255,255,255,.1);border:1px solid rgba(232,200,114,.4);border-radius:1.2vw;padding:1.2vh 2vw;min-width:14vw}
+  .ch b{display:block;font-size:clamp(1.3rem,3vw,3rem);color:#fff;font-variant-numeric:tabular-nums}
+  .ch span{font-size:clamp(.9rem,1.7vw,1.7rem);color:#e8c872}
+  .stale{position:fixed;bottom:1.2vh;right:1.5vw;font-size:clamp(.8rem,1.3vw,1.2rem);color:#f4a;opacity:.0}
+  .stale.on{opacity:.9}
+  .note{position:fixed;bottom:1.2vh;left:1.5vw;font-size:clamp(.8rem,1.3vw,1.2rem);color:#9fb1c9}
+</style>
+</head>
+<body>
+<script>
+const CONFIG = {
+  FUND_URL: 'https://script.google.com/macros/s/AKfycbzlFfIqOZoX2IML0Ml2Yeg8mZOif6Ur5musoQ7HAQpAPZa4DCt4LfYf4C4MBIzmssMv/exec',
+  EVENT_NAME: 'ชาวดอยคืนวัง',
+  ORG_NAME: 'ผ้าป่าศิษย์เก่าโรงเรียนวังกระแสวิทยาคม',
+  PURPOSE: 'เพื่อสมทบทุนปรับปรุงถนนภายในโรงเรียน',
+  REFRESH_MS: 10000
+};
+</script>
+<h1>ผ้าป่า <span class="gold">“<span id="ev"></span>”</span></h1>
+<div class="sub" id="org"></div>
+<div class="sub" id="purpose"></div>
+<div class="lbl">ยอดรวมปัจจุบัน</div>
+<div><span class="total" id="total">-</span> <span class="unit">บาท</span></div>
+<div id="barWrap" style="display:none"><div class="bar"><i id="barFill"></i></div><div class="goal" id="goalTxt"></div></div>
+<div class="chs" id="chs"></div>
+<div class="note">ขอขอบพระคุณผู้ร่วมบุญทุกท่าน 🙏</div>
+<div class="stale" id="stale">⚠ การเชื่อมต่อขัดข้อง กำลังลองใหม่</div>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('ev').textContent = CONFIG.EVENT_NAME; $('org').textContent = CONFIG.ORG_NAME; $('purpose').textContent = CONFIG.PURPOSE;
+let shown = 0, fails = 0;
+function animate(to) {
+  const from = shown, t0 = performance.now(), dur = 900;
+  if (from === to) { $('total').textContent = fmt(to); return; }
+  (function step(t) { const k = Math.min(1, (t - t0) / dur), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
+    $('total').textContent = fmt(Math.round(v)); if (k < 1) requestAnimationFrame(step); else { shown = to; $('total').textContent = fmt(to); } })(t0);
+}
+async function load() {
+  try {
+    const res = await fetch(CONFIG.FUND_URL + '?action=public&_=' + Date.now());
+    const d = await res.json(); if (d.status !== 'ok') throw new Error();
+    fails = 0; $('stale').classList.remove('on');
+    animate(d.total); shown = d.total;
+    if (d.goal > 0) { $('barWrap').style.display = ''; $('barFill').style.width = Math.min(100, d.total * 100 / d.goal) + '%';
+      $('goalTxt').textContent = `เป้าหมาย ${fmt(d.goal)} บาท · ${Math.min(100, Math.round(d.total * 100 / d.goal))}%`; }
+    else $('barWrap').style.display = 'none';
+    $('chs').innerHTML = Object.keys(d.byChannel).filter(k => d.byChannel[k].amount > 0).map(k => `<div class="ch"><span>${esc(k)}</span><b>${fmt(d.byChannel[k].amount)}</b></div>`).join('');
+  } catch (e) { if (++fails >= 2) $('stale').classList.add('on'); }
+}
+load(); setInterval(load, CONFIG.REFRESH_MS);
+</script>
+</body>
+</html>
