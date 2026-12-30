@@ -174,13 +174,14 @@ const CONFIG = {
           <p class="font-semibold text-[#1e3a5f]">👕 ค่าเสื้อ</p>
           <div class="flex justify-between"><span>รับจากรายงานธนาคาร (<span id="shBankN">0</span> รายการ)</span><b id="shBank">-</b></div>
           <div class="flex justify-between"><span>ขายสดที่จุดขาย (<span id="shQty">-</span>)</span><b id="shCash">-</b></div>
+          <div class="flex justify-between"><span>เงินสดที่การเงินรับไว้ก่อนวันงาน</span><b id="shFin">-</b></div>
           <div class="flex justify-between"><span>ยอดรับค่าเสื้อรวม</span><b id="shRecv">-</b></div>
           <div class="flex justify-between"><span>ต้นทุนคงที่ (<span id="shUnit">-</span>)</span><b id="shCost">-</b></div>
           <div class="flex justify-between"><span>ค่าจัดส่งที่จ่ายไปแล้ว</span><b id="shShip">-</b></div>
           <div class="flex justify-between font-semibold" id="shProfitRow"><span>ผลสุทธิค่าเสื้อ</span><b id="shProfit">-</b></div>
           <p id="shNote" class="text-xs text-slate-600"></p>
           <div id="shTypes" class="text-xs text-slate-500 pt-1"></div>
-          <p class="text-xs text-slate-500">ต้นทุนเป็นค่าคงที่ (จำนวนที่สั่ง x ต้นทุนต่อตัว) แก้ได้ที่แท็บ "ตั้งค่า" ในชีต: SHIRT_TOTAL_QTY, SHIRT_COST, SHIRT_SHIP_SPENT ยอดโอนค่าเสื้อนับจากแท็บ bank_edonation รายการโอนที่คีย์ในหน้านี้ไม่นับซ้ำ</p>
+          <p class="text-xs text-slate-500">ต้นทุนเป็นค่าคงที่ (จำนวนที่สั่ง x ต้นทุนต่อตัว) แก้ได้ที่แท็บ "ตั้งค่า" ในชีต: SHIRT_TOTAL_QTY, SHIRT_COST, SHIRT_SHIP_SPENT, SHIRT_CASH_FINANCE ยอดโอนค่าเสื้อนับจากแท็บ bank_edonation รายการโอนที่คีย์ในหน้านี้ไม่นับซ้ำ</p>
         </div>
         <p id="sGoal" class="text-xs text-slate-500 text-center hidden"></p>
         <div>
@@ -425,7 +426,7 @@ async function loadSummary() {
       : o.error ? '⚠ อ่านชีตแจ้งโอนออนไลน์ไม่ได้ ยอดออนไลน์อาจไม่ครบ'
       : `${s.bank && s.bank.exists ? `ยอดโอนจากรายงานธนาคาร ${fmt(s.bank.donationAmount)} บาท (${fmt(s.bank.donationCount)} รายการ) · รายการโอนที่คีย์หน้างานไม่นับซ้ำ (${fmt((s.notedTransfer||{}).amount||0)} บาท)<br>` : '⚠ ไม่พบแท็บ bank_edonation<br>'}ออนไลน์: ตรวจสอบแล้ว ${fmt(o.verifiedAmount)} บาท · <b>รอตรวจสอบ ${fmt(o.pendingAmount)} บาท (${o.pendingCount} รายการ)</b> ยังไม่รวมในยอดรวม`;
     const sh = s.shirt; $('sShirt').classList.toggle('hidden', !sh);
-    if (sh) { $('shQty').textContent = fmt(sh.qty) + ' ตัว'; $('shBank').textContent = fmt(sh.bankReceived); $('shBankN').textContent = fmt(sh.bankCount); $('shCash').textContent = fmt(sh.cashReceived);
+    if (sh) { $('shQty').textContent = fmt(sh.qty) + ' ตัว'; $('shBank').textContent = fmt(sh.bankReceived); $('shBankN').textContent = fmt(sh.bankCount); $('shCash').textContent = fmt(sh.cashReceived); $('shFin').textContent = fmt(sh.financeCash || 0);
       $('shRecv').textContent = fmt(sh.received); $('shUnit').textContent = fmt(sh.totalQty) + ' ตัว x ' + fmt(sh.unitCost); $('shCost').textContent = fmt(sh.cost); $('shShip').textContent = fmt(sh.shipSpent);
       $('shProfit').textContent = fmt(sh.profit); $('shProfitRow').className = 'flex justify-between font-semibold ' + (sh.profit < 0 ? 'text-red-700' : 'text-green-800');
       $('shNote').textContent = sh.profit < 0 ? `ยังไม่คุ้มทุน อีก ${fmt(sh.toBreakEven)} บาท ยอดรวมทีวีนับกำไรเสื้อ 0 ไปก่อน` : `คุ้มทุนแล้ว กำไร ${fmt(sh.profit)} บาท รวมในยอดทีวี`;
