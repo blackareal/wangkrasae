@@ -133,7 +133,7 @@ const CONFIG = {
     <section id="tab-shirt" class="space-y-4 hidden">
       <form id="shirtForm" class="card p-4 space-y-3" novalidate>
         <h2 class="font-bold text-[#1e3a5f] text-lg">บันทึกการขายเสื้อ</h2>
-        <p class="text-xs text-slate-500">ใช้กับเสื้อที่ขายนอกระบบสั่งจองออนไลน์ และราคาทุนของครู/บุคลากร ระบบคำนวณกำไรเข้ายอดผ้าป่าให้เอง (กำไร = ยอดรับ − ต้นทุนต่อตัว × จำนวน)</p>
+        <p class="text-xs text-slate-500">ใช้กับเสื้อที่ขายนอกระบบสั่งจองออนไลน์ และเสื้อของครู/บุคลากร ระบบคำนวณกำไรเข้ายอดผ้าป่าให้เอง (กำไร = ยอดรับ − ต้นทุนต่อตัว × จำนวน)</p>
         <div id="shirtTypes" class="grid grid-cols-3 gap-2"></div>
         <div><label class="lbl" for="sBuyer">ชื่อผู้ซื้อ</label><input id="sBuyer" class="inp" autocomplete="off" placeholder="เช่น ครูสมศรี / นายสมชาย"></div>
         <div class="grid grid-cols-2 gap-3">
@@ -456,13 +456,13 @@ $('cntForm').onsubmit = async ev => {
 };
 
 // ---------- ขายเสื้อ ----------
-const SHIRT_TYPES = ['ทั่วไป', 'ครู/บุคลากร (ราคาทุน)', 'อื่นๆ'];
-let shirtType = 'ทั่วไป', shirtCfg = { price: 250, cost: 0 }, unitTouched = false;
+const SHIRT_TYPES = ['ทั่วไป', 'ครู/บุคลากร', 'อื่นๆ'];
+let shirtType = 'ทั่วไป', shirtCfg = { price: 250, cost: 170, teacherPrice: 180 }, unitTouched = false;
 function applyShirtType() {
   $('shirtTypes').innerHTML = SHIRT_TYPES.map(t => `<button type="button" class="ch ${t === shirtType ? 'on' : ''}" data-t="${esc(t)}"><span class="text-xs">${esc(t)}</span></button>`).join('');
   $('shirtTypes').querySelectorAll('.ch').forEach(b => b.onclick = () => { shirtType = b.dataset.t; unitTouched = false; applyShirtType(); setDefaultUnit(); });
 }
-function setDefaultUnit() { if (!unitTouched) $('sUnit').value = shirtType.indexOf('ราคาทุน') >= 0 ? shirtCfg.cost : shirtCfg.price; calcShirt(); }
+function setDefaultUnit() { if (!unitTouched) $('sUnit').value = shirtType === 'ครู/บุคลากร' ? shirtCfg.teacherPrice : shirtCfg.price; calcShirt(); }
 function calcShirt() { $('sTotal').textContent = fmt((Number($('sQty').value) || 0) * (Number($('sUnit').value) || 0)); }
 $('sQty').oninput = calcShirt; $('sUnit').oninput = () => { unitTouched = true; calcShirt(); };
 applyShirtType(); setDefaultUnit();
