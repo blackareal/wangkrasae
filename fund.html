@@ -200,7 +200,7 @@ const CONFIG = {
           <h2 class="font-bold text-[#1e3a5f] text-lg">ตรวจทานยอดรายคน</h2>
           <button class="text-sm underline text-slate-500" onclick="loadRecon()">รีเฟรช</button>
         </div>
-        <p class="text-xs text-slate-500">เงินสด = ซอง + ต้นผ้าป่า + รำวง ที่แต่ละคนบันทึก (เงินโอนไม่รวมในเงินสด) นับเงินจริงในมือแล้วกรอกด้านล่างเพื่อเทียบกับยอดในระบบ</p>
+        <p class="text-xs text-slate-500">เงินสด = ซอง + ต้นผ้าป่า + ออกแผ่บุญ + รำวง ที่แต่ละคนบันทึก (เงินโอนไม่รวมในเงินสด) นับเงินจริงในมือแล้วกรอกด้านล่างเพื่อเทียบกับยอดในระบบ</p>
         <div id="reconList" class="space-y-2 text-sm"></div>
         <form id="cntForm" class="rounded-xl bg-[#fbf5e4] p-3 space-y-2" novalidate>
           <p class="font-semibold text-[#1e3a5f] text-sm">นับเงินสดของฉัน (<span id="myCash">-</span> บาท ตามระบบ)</p>
@@ -312,7 +312,7 @@ document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => {
 });
 
 // ---------- รายรับ ----------
-const CHANNELS = [['ซอง', '💌'], ['ต้นผ้าป่า', '🌳'], ['เงินโอน', '🏦'], ['รำวง', '💃']];
+const CHANNELS = [['ซอง', '💌'], ['ต้นผ้าป่า', '🌳'], ['เงินโอน', '🏦'], ['รำวง', '💃']];   // ช่อง 'ออกแผ่บุญ' ใช้เฉพาะยอดที่นำเข้าไว้แล้ว ไม่เปิดให้เลือกหน้างาน
 let channel = 'ซอง';
 try { const c = localStorage.getItem('pahpaChannel'); if (c && CHANNELS.some(x => x[0] === c)) channel = c; } catch (e) {}
 function renderChannels() {
