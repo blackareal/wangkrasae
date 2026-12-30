@@ -422,7 +422,7 @@ async function loadSummary() {
     if (s.goal > 0) $('sGoal').textContent = `เป้าหมาย ${fmt(s.goal)} บาท · รายรับคิดเป็น ${Math.min(100, Math.round(s.income * 100 / s.goal))}%`;
     $('sChannels').innerHTML = Object.keys(s.byChannel).map(k => `<div class="py-1.5 flex justify-between"><span>${esc(k)} <span class="text-xs text-slate-400">(${s.byChannel[k].count} รายการ)</span></span><b>${fmt(s.byChannel[k].amount)}</b></div>`).join('');
     const o = s.online;
-    $('sOnlineNote').innerHTML = !o.configured ? '⚠ ยังไม่ได้เชื่อมชีตแจ้งโอนออนไลน์ (ONLINE_SHEET_ID)'
+    $('sOnlineNote').innerHTML = !o.configured ? 'ฟอร์มแจ้งโอนออนไลน์เดิมรวมอยู่ในยอดโอนจากรายงานธนาคารแล้ว ไม่นับแยก'
       : o.error ? '⚠ อ่านชีตแจ้งโอนออนไลน์ไม่ได้ ยอดออนไลน์อาจไม่ครบ'
       : `${s.bank && s.bank.exists ? `ยอดโอนจากรายงานธนาคาร ${fmt(s.bank.donationAmount)} บาท (${fmt(s.bank.donationCount)} รายการ) · รายการโอนที่คีย์หน้างานไม่นับซ้ำ (${fmt((s.notedTransfer||{}).amount||0)} บาท)<br>` : '⚠ ไม่พบแท็บ bank_edonation<br>'}ออนไลน์: ตรวจสอบแล้ว ${fmt(o.verifiedAmount)} บาท · <b>รอตรวจสอบ ${fmt(o.pendingAmount)} บาท (${o.pendingCount} รายการ)</b> ยังไม่รวมในยอดรวม`;
     const sh = s.shirt; $('sShirt').classList.toggle('hidden', !sh);

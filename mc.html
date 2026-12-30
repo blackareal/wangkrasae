@@ -51,6 +51,7 @@ const CONFIG = {
       <input id="fGroup" class="inp" placeholder="กรองตามรุ่น/กลุ่ม" list="gl" autocomplete="off">
       <datalist id="gl"></datalist>
       <select id="fChannel" class="inp" style="max-width:9rem"><option value="">ทุกช่องทาง</option><option>ซอง</option><option>ต้นผ้าป่า</option><option>ออกแผ่บุญ</option><option>เงินโอน</option><option>รำวง</option></select>
+      <select id="fSort" class="inp" style="max-width:9rem"><option value="time">ล่าสุดก่อน</option><option value="amtDesc">ยอดมาก → น้อย</option><option value="amtAsc">ยอดน้อย → มาก</option></select>
     </div>
     <p id="status" class="text-xs text-slate-400"></p>
   </div>
@@ -116,11 +117,13 @@ function render(newIds = new Set()) {
   const cur = $('gl').dataset.k, k = groups.join('|');
   if (cur !== k) { $('gl').innerHTML = groups.map(x => `<option value="${esc(x)}">`).join(''); $('gl').dataset.k = k; }
   const rows = items.filter(i => (!g || String(i.group).toLowerCase().includes(g)) && (!ch || i.channel === ch) && !(hide && i.announced));
+  const so = $('fSort').value;
+  if (so !== 'time') rows.sort((a, b) => (so === 'amtDesc' ? Number(b.amount) - Number(a.amount) : Number(a.amount) - Number(b.amount)) || (String(b.time) < String(a.time) ? -1 : 1));
   $('list').innerHTML = rows.length ? rows.map(i => `
     <div class="card p-3 flex items-center gap-3 ${newIds.has(i.id) ? 'row-new' : ''} ${i.announced ? 'opacity-50' : ''}">
       <div class="flex-1 min-w-0">
         <p class="text-xl font-bold text-[#1e3a5f] leading-snug break-words">${esc(i.name)}</p>
-        <p class="text-sm text-slate-600">${i.group && i.group !== '-' ? esc(i.group) + ' · ' : ''}${esc(i.channel)} · ${esc(String(i.time).slice(11, 16))} น.</p>
+        <p class="text-sm text-slate-600">${i.group && i.group !== '-' ? esc(i.group) + ' · ' : ''}${esc(i.channel)}${i.src === 'bank' ? ' 🏦 รายงานธนาคาร' : ''} · ${esc(String(i.time).slice(11, 16))} น.</p>
       </div>
       ${amt ? `<p class="text-xl font-extrabold text-[#8a6a1f] whitespace-nowrap">${fmt(i.amount)}</p>` : ''}
       <button data-id="${i.id}" data-v="${i.announced ? 0 : 1}" class="ann rounded-xl px-3 py-3 text-sm font-bold ${i.announced ? 'bg-slate-200 text-slate-600' : 'bg-[#c9a24b] text-white'}">${i.announced ? '✓ ประกาศแล้ว' : 'ประกาศแล้ว'}</button>
@@ -131,7 +134,7 @@ function render(newIds = new Set()) {
     try { await api('markAnnounced', { id: it.id, value: v }); } catch (e) { it.announced = !v; render(); $('status').textContent = '⚠ ' + e.message; }
   });
 }
-['fGroup', 'fChannel', 'hideDone', 'showAmt'].forEach(i => $(i).oninput = $(i).onchange = () => render());
+['fGroup', 'fChannel', 'fSort', 'hideDone', 'showAmt'].forEach(i => $(i).oninput = $(i).onchange = () => render());
 function start() { $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); seen = new Set(); first = true; refresh(); clearInterval(timer); timer = setInterval(refresh, CONFIG.REFRESH_MS); }
 if (session) start();
 </script>
