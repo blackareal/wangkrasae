@@ -26,6 +26,10 @@
   .stale{position:fixed;bottom:1.2vh;right:1.5vw;font-size:clamp(.8rem,1.3vw,1.2rem);color:#f4a;opacity:.0}
   .stale.on{opacity:.9}
   .note{position:fixed;bottom:1.2vh;left:1.5vw;font-size:clamp(.8rem,1.3vw,1.2rem);color:#9fb1c9}
+  .fsbtn{position:fixed;top:1.5vh;right:1.5vw;z-index:9;font:600 clamp(.9rem,1.4vw,1.3rem) 'Sarabun',sans-serif;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(232,200,114,.5);border-radius:99px;padding:.6em 1.2em;cursor:pointer;transition:opacity .4s}
+  .fsbtn:hover{background:rgba(255,255,255,.28)}
+  body.idle .fsbtn{opacity:0;pointer-events:none}
+  body.idle{cursor:none}
 </style>
 </head>
 <body>
@@ -38,6 +42,7 @@ const CONFIG = {
   REFRESH_MS: 10000
 };
 </script>
+<button class="fsbtn" id="fsBtn" type="button" aria-label="เต็มจอ">⛶ เต็มจอ</button>
 <h1>ผ้าป่า <span class="gold">“<span id="ev"></span>”</span></h1>
 <div class="sub" id="org"></div>
 <div class="sub" id="purpose"></div>
@@ -72,6 +77,25 @@ async function load() {
   } catch (e) { if (++fails >= 2) $('stale').classList.add('on'); }
 }
 load(); setInterval(load, CONFIG.REFRESH_MS);
+</script>
+<script>
+(function(){
+  var b=document.getElementById('fsBtn'),el=document.documentElement;
+  function isFs(){return document.fullscreenElement||document.webkitFullscreenElement}
+  function toggle(){
+    if(isFs()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+    else{var f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){try{var r=f.call(el);if(r&&r.catch)r.catch(function(){})}catch(e){}}}
+  }
+  function label(){b.textContent=isFs()?'✕ ออกจากเต็มจอ':'⛶ เต็มจอ'}
+  b.addEventListener('click',toggle);
+  document.addEventListener('fullscreenchange',label);
+  document.addEventListener('webkitfullscreenchange',label);
+  document.addEventListener('keydown',function(e){if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){toggle()}});
+  document.addEventListener('dblclick',toggle);
+  var t;function wake(){document.body.classList.remove('idle');clearTimeout(t);t=setTimeout(function(){document.body.classList.add('idle')},3000)}
+  ['mousemove','touchstart','keydown'].forEach(function(n){document.addEventListener(n,wake,{passive:true})});
+  wake();
+})();
 </script>
 </body>
 </html>
